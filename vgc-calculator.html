@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VGC Calculator — Fase 2</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0f1117;--bg-2:#171a23;--bg-3:#1f2330;--card:#1a1e29;--border:#2a2f3d;--text:#e7eaf0;--text-dim:#9aa3b2;--accent:#5b8def;--accent-2:#3b6fd4;--ok:#36c275;--ok-bg:rgba(54,194,117,.13);--warn:#e0b73a;--warn-bg:rgba(224,183,58,.13);--bad:#e0533a;--bad-bg:rgba(224,83,58,.13);--shadow:0 2px 10px rgba(0,0,0,.35);--radius:10px}
+[data-theme='light']{--bg:#f4f6fa;--bg-2:#fff;--bg-3:#eef1f6;--card:#fff;--border:#d9deea;--text:#1d2230;--text-dim:#5d6678;--accent:#3b6fd4;--accent-2:#2c569f;--ok:#1f9d57;--ok-bg:rgba(31,157,87,.1);--warn:#b8860b;--warn-bg:rgba(184,134,11,.12);--bad:#cf3b22;--bad-bg:rgba(207,59,34,.1);--shadow:0 2px 10px rgba(40,50,80,.1)}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;font-size:15px}
+h1,h2,h3,h4{margin:0 0 .4em;font-weight:650}h1{font-size:1.3rem}h2{font-size:1.1rem}h3{font-size:1rem}h4{font-size:.92rem}p{margin:.3em 0}
+button{font-family:inherit;font-size:.9rem;cursor:pointer;border:1px solid var(--border);background:var(--bg-3);color:var(--text);padding:.5em .9em;border-radius:8px;transition:background .12s,border-color .12s}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.primary:hover{background:var(--accent-2)}
+button.ghost{background:transparent}button.danger{color:var(--bad);border-color:var(--bad);background:transparent}button.danger:hover{background:var(--bad-bg)}button.small{padding:.3em .6em;font-size:.8rem}
+input,select,textarea{font-family:inherit;font-size:.9rem;background:var(--bg-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:.45em .55em;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}textarea{resize:vertical;min-height:60px}
+label{font-size:.78rem;color:var(--text-dim);display:block;margin-bottom:.2em}
+.app{max-width:1100px;margin:0 auto;padding:0 16px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-weight:800}
+.brand small{color:var(--text-dim);font-weight:500}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);margin-bottom:18px}
+.tabs button{border:none;background:transparent;border-bottom:2px solid transparent;border-radius:0;padding:.7em 1em;color:var(--text-dim);font-weight:600}
+.tabs button:hover{color:var(--text)}.tabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.muted{color:var(--text-dim)}.small{font-size:.82rem}.center{text-align:center}
+.badge{display:inline-flex;align-items:center;gap:.35em;padding:.2em .6em;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--border)}
+.badge.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}.badge.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}.badge.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent}
+.badge.tier{font-weight:800}.tier-S{color:#fff;background:#c0392b}.tier-A{color:#fff;background:#d68910}.tier-B{color:#fff;background:#2e86c1}.tier-C{color:#fff;background:#5d6d7e}
+.pill{display:inline-block;padding:.15em .55em;border-radius:999px;background:var(--bg-3);border:1px solid var(--border);font-size:.76rem;margin:2px}
+.role-chip{display:inline-flex;align-items:center;gap:.3em;font-weight:600;font-size:.82rem;padding:.2em .55em;border-radius:7px;background:var(--bg-3);border:1px solid var(--border)}
+.notice{padding:.55em .7em;border-radius:8px;margin:.3em 0;font-size:.86rem;border:1px solid var(--border)}
+.notice.ok{background:var(--ok-bg);border-color:transparent}.notice.warn{background:var(--warn-bg);border-color:transparent}.notice.bad{background:var(--bad-bg);border-color:transparent}
+.slot{border:1px solid var(--border);border-radius:var(--radius);padding:14px;background:var(--bg-2);margin-bottom:12px}
+.slot-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.fields .full{grid-column:span 4}.fields .half{grid-column:span 2}
+.iv-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+.iv-cell label{text-align:center}.iv-cell input{text-align:center;padding:.4em .2em;font-weight:700}
+.iv-green input{border-color:var(--ok);color:var(--ok)}.iv-yellow input{border-color:var(--warn);color:var(--warn)}.iv-red input{border-color:var(--bad);color:var(--bad)}
+.iv-total{font-weight:700}.iv-total.over{color:var(--bad)}
+.list-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-2);margin-bottom:10px;flex-wrap:wrap}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap}
+.stat-box{flex:1;min-width:110px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center}
+.stat-box .num{font-size:1.5rem;font-weight:800}.stat-box .lbl{font-size:.76rem;color:var(--text-dim)}
+.expandable summary{cursor:pointer;list-style:none;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.expandable summary::-webkit-details-marker{display:none}
+.expandable{border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;background:var(--bg-2)}
+.expandable[open] summary{border-bottom:1px solid var(--border)}.expandable .body{padding:12px 14px}
+.chev{transition:transform .15s;color:var(--text-dim)}.expandable[open] .chev{transform:rotate(90deg)}
+.stars{color:var(--warn);letter-spacing:2px;font-size:1.1rem}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col-head{font-weight:700;padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.empty{text-align:center;padding:40px 16px;color:var(--text-dim)}
+table.meta{width:100%;border-collapse:collapse;font-size:.86rem}
+table.meta th,table.meta td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+table.meta th{color:var(--text-dim);font-weight:600}
+/* ---- Fase 2 ---- */
+.ac-wrap{position:relative}
+.ac-list{position:absolute;z-index:30;left:0;right:0;top:100%;background:var(--bg-2);border:1px solid var(--border);border-radius:8px;max-height:220px;overflow:auto;box-shadow:var(--shadow);margin-top:2px}
+.ac-item{padding:.45em .6em;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.ac-item:hover{background:var(--bg-3)}
+.src-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.src-pokeapi{background:var(--ok)}.src-champions{background:var(--warn)}.src-manual{background:var(--text-dim)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sprite{width:64px;height:64px;object-fit:contain;background:var(--bg-3);border-radius:8px;border:1px solid var(--border);padding:2px}
+.win-meter{height:26px;border-radius:13px;background:var(--bg-3);border:1px solid var(--border);overflow:hidden;position:relative}
+.win-fill{height:100%;background:linear-gradient(90deg,var(--ok),var(--accent));display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-weight:700;font-size:.8rem;transition:width .3s}
+.arch-badge{display:inline-block;padding:.25em .7em;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:.82rem}
+.soon{display:inline-block;font-size:.58rem;font-weight:800;letter-spacing:.5px;background:var(--warn);color:#1a1a1a;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.cat-btn{text-align:left;padding:7px 10px;border-radius:8px;background:transparent;border:1px solid var(--border);color:inherit;cursor:pointer;font-size:.85rem;width:100%}
+.cat-btn:hover{border-color:var(--accent)}
+.cat-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.reg-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wd-link{color:var(--accent);text-decoration:none;font-size:.8rem;font-weight:600}
+.wd-link:hover{text-decoration:underline}
+.knowledge-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:.85rem}
+.poke-row{display:flex;gap:10px;flex-wrap:wrap}
+.poke-card{flex:1 1 220px;min-width:200px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;display:flex;gap:10px;align-items:center}
+.poke-card .sprite{flex:none}
+.pc-body{min-width:0;flex:1}
+.pc-name{font-weight:700;font-size:.9rem}
+.pc-moves{font-size:.74rem;color:var(--text-dim);margin-top:3px;line-height:1.3;word-break:break-word}
+.sprite-empty{background:var(--bg-3);display:grid;place-items:center;color:var(--text-dim);font-weight:700}
+.base-row{font-size:.78rem;color:var(--text-dim);margin-top:8px}
+.final-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:6px}
+.final-cell{text-align:center;background:var(--bg-3);border:1px solid var(--border);border-radius:7px;padding:5px 2px}
+.final-cell .l{font-size:.7rem;color:var(--text-dim)}
+.final-cell .v{font-weight:700}
+.final-cell.hi{border-color:var(--ok)}.final-cell.hi .v{color:var(--ok)}
+.final-cell.lo{border-color:var(--bad)}.final-cell.lo .v{color:var(--bad)}
+.type-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.type-cell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:7px;border:1px solid var(--border);font-size:.72rem}
+.type-cell b{font-size:.95rem}
+.type-cell.ok{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.type-cell.warn{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
+.type-cell.bad{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
+.subtabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.subtabs button{border-radius:999px}
+.subtabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tbl-wrap{overflow-x:auto}
+table.mu{width:100%;border-collapse:collapse;font-size:.8rem;min-width:480px}
+table.mu th,table.mu td{border:1px solid var(--border);padding:6px 8px;text-align:center}
+table.mu th{background:var(--bg-3);color:var(--text-dim)}
+td.ohko{background:var(--bad-bg);color:var(--bad);font-weight:700}
+td.thko{background:var(--warn-bg);color:var(--warn)}
+.mu-ok{background:var(--ok-bg);color:var(--ok);font-weight:700}
+.mu-bad{background:var(--bad-bg);color:var(--bad)}
+@media (max-width:760px){.grid-2,.two-col{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,1fr)}.fields .full,.fields .half{grid-column:span 2}.iv-grid{grid-template-columns:repeat(3,1fr)}.type-grid{grid-template-columns:repeat(3,1fr)}.final-row{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+/* ===================== DATOS (Fase 1) ===================== */
+const NATURALEZAS=['Modesta','Firme','Prudente','Serena','Tranquila','Alegre','Ingenua','Pícara','Agitada','Mansa','Audaz','Osada','Afable','Plácida','Seria'];
+const STATS=[{key:'ps',label:'PS'},{key:'atk',label:'Atk'},{key:'def',label:'Def'},{key:'spa',label:'SpA'},{key:'spd',label:'SpD'},{key:'vel',label:'Vel'}];
+const IV_MAX_POR_STAT=32, IV_MAX_TOTAL=66;
+const MOVE_TYPES={'Brillo Mágico':'Hada','Fuerza Psíquica':'Psíquico','Surf':'Agua','Rayo de Hielo':'Hielo','Flash Cañón':'Acero','Patada Ígnea':'Fuego','Última Palabra':'Siniestro','Sorpresa':'Normal','Terremoto':'Tierra','Romperocas':'Lucha','Fuerza Bruta':'Lucha','Trueno':'Eléctrico','Rayo':'Eléctrico','Voltio Cambio':'Eléctrico','Parábola':'Eléctrico','Láser Doble':'Normal','Chispazo':'Eléctrico','Hidrobomba':'Agua','Lanzallamas':'Fuego','Energibola':'Planta','Avalancha':'Roca','Roca Afilada':'Roca'};
+const AREA_MOVES=['Surf','Chispazo','Terremoto','Brillo Mágico','Láser Doble','Parábola'];
+const PIVOT_MOVES=['Voltio Cambio','Última Palabra','U-turn'];
+const POKEMON_TYPES={'Hatterene':['Psíquico','Hada'],'Empoleon':['Agua','Acero'],'Incineroar':['Fuego','Siniestro'],'Rhyperior':['Tierra','Roca'],'Heliolisk':['Eléctrico','Normal'],'Farigiraf':['Normal','Psíquico'],'Kingambit':['Siniestro','Acero'],'Garchomp':['Dragón','Tierra'],'Sinistcha':['Planta','Fantasma'],'Basculegion':['Agua','Fantasma'],'Whimsicott':['Planta','Hada'],'Charizard':['Fuego','Volador'],'Staraptor':['Normal','Volador'],'Sneasler':['Lucha','Veneno'],'Pelipper':['Agua','Volador'],'Swampert Mega':['Agua','Tierra'],'Archaludon':['Acero','Dragón'],'Grimmsnarl':['Siniestro','Hada'],'Annihilape':['Lucha','Fantasma'],'Mega Mawile':['Acero','Hada'],'Scovillain':['Planta','Fuego'],'Ninetales Alola':['Hielo','Hada'],'Tyranitar':['Roca','Siniestro'],'Reuniclus':['Psíquico'],'Politoed':['Agua'],'Torkoal':['Fuego'],'Hippowdon':['Tierra'],'Ninetales':['Fuego'],'Cofagrigus':['Fantasma'],'Sableye':['Siniestro','Fantasma'],'Oranguru':['Normal','Psíquico'],'Gengar':['Fantasma','Veneno'],'Zoroark':['Siniestro']};
+const DYNAMIC_KEYS={lluvia:{label:'Lluvia',tipo:'clima',triggers:['Pelipper','Politoed']},sol:{label:'Sol',tipo:'clima',triggers:['Torkoal','Charizard']},arena:{label:'Arena',tipo:'clima',triggers:['Tyranitar','Hippowdon']},nieve:{label:'Nieve',tipo:'clima',triggers:['Ninetales']},tr:{label:'Trick Room',tipo:'control',triggers:['Farigiraf','Hatterene','Reuniclus','Cofagrigus']},prankster:{label:'Prankster',tipo:'control',triggers:['Whimsicott','Sableye','Grimmsnarl']},redireccion:{label:'Redirección',tipo:'control',triggers:['Sinistcha','Oranguru']},cm:{label:'Canto Mortal',tipo:'control',triggers:['Gengar']},defiant:{label:'Defiant/Contrary',tipo:'amenaza',triggers:['Kingambit','Annihilape','Staraptor']},ilusion:{label:'Ilusión',tipo:'amenaza',triggers:['Zoroark']}};
+const KNOWN_PIVOTS=['Incineroar','Heliolisk','Staraptor','Pelipper','Whimsicott'];
+const KNOWN_SYNERGIES=[
+ {req:['lluvia','prankster'],fuerte:true,desc:'Whimsicott usa Encore con prioridad bajo Lluvia — control total del campo mientras sus sweepers atacan libres.'},
+ {req:['lluvia','ilusion'],fuerte:true,desc:'Zoroark se disfraza bajo Lluvia — no sabes si enfrentas a su sweeper de Lluvia o a un Fantasma impredecible.'},
+ {req:['lluvia','tr'],fuerte:true,desc:'Sweepers lentos de Agua actúan primero bajo TR — la Lluvia potencia su daño simultáneamente.'},
+ {req:['tr','defiant'],fuerte:true,desc:'Kingambit bajo TR actúa primero y tiene Defiant — NO usar Intimidación o le subes el Ataque.'},
+ {req:['prankster','redireccion'],fuerte:true,desc:'Encore con prioridad + Polvo Rabia = control total: el rival no puede atacar ni elegir target.'},
+ {req:['sol','prankster'],fuerte:false,desc:'Whimsicott Aurora Velo con prioridad bajo Nieve/Sol — pantallas instantáneas que protegen a todos.'},
+ {req:['ilusion','pivot'],fuerte:false,desc:'Zoroark entra disfrazado, el rival ataca al Pokémon equivocado, usa move de pivot para escapar sin revelar la ilusión.'},
+ {req:['arena','tr'],fuerte:false,desc:'Excadrill bajo Arena con Sand Rush duplica velocidad — bajo TR rival actúa último, pero la Arena lo potencia igual.'}];
+const APERTURAS={alpha:{nombre:'Alpha',pokes:'Incineroar + Hatterene',desc:'Estándar'},beta:{nombre:'Beta',pokes:'Hatterene + Empoleon',desc:'Sin Intimidación'},gamma:{nombre:'Gamma',pokes:'Heliolisk + Empoleon',desc:'Anti-clima'},delta:{nombre:'Delta',pokes:'Incineroar + Scovillain',desc:'Anti-Sol / físicos'},epsilon:{nombre:'Epsilon',pokes:'Incineroar + Heliolisk',desc:'Pivot chain'},omega:{nombre:'Omega',pokes:'Farigiraf + Incineroar',desc:'Setter TR + soporte'},zeta:{nombre:'Zeta',pokes:'Empoleon + Rhyperior',desc:'Presión pura / anti-CM'}};
+const META_DB=[
+ {nombre:'Incineroar',tier:'S',uso:62,rol:'Soporte / Pivot',habilidad:'Intimidación',moveset:'Sorpresa, Llamarada, Última Palabra, Protección',manejo:'No abuses de físicos sin contar la bajada de Intimidación. Presiónalo con Lucha/Agua/Roca.'},
+ {nombre:'Kingambit',tier:'S',uso:54,rol:'Sweeper físico / Defiant',habilidad:'Defiant',moveset:'Tajo Umbrío, Tijera X, Cabeza de Hierro, Mismo Destino',manejo:'🚫 NO usar Intimidación. Golpéalo con Lucha (Fuerza Bruta) o Fuego.'},
+ {nombre:'Garchomp',tier:'S',uso:48,rol:'Atacante mixto',habilidad:'Bromas Pesadas',moveset:'Terremoto, Garra Dragón, Roca Afilada, Protección',manejo:'Débil a Hielo y Hada. Rayo de Hielo y Brillo Mágico lo barren.'},
+ {nombre:'Sinistcha',tier:'A',uso:30,rol:'Redirección / Soporte',habilidad:'Buenas Maneras',moveset:'Bola Sombra, Energibola, Polvo Rabia, Sala de Truco',manejo:'🚫 Sorpresa no funciona — usa Surf/área para ignorar la redirección.'},
+ {nombre:'Basculegion',tier:'A',uso:27,rol:'Sweeper de Lluvia',habilidad:'Nado Rápido',moveset:'Cascada, Onda Certera, Última Baza, Protección',manejo:'Bajo Lluvia es letal. Corta la Lluvia o tánkealo con Empoleon.'},
+ {nombre:'Whimsicott',tier:'A',uso:26,rol:'Soporte Prankster',habilidad:'Bromas Pesadas',moveset:'Tornado, Aire Afilado, Refuerzo, Encanto',manejo:'Espejo Mágico (Hatterene) rebota sus status. Llévala siempre.'},
+ {nombre:'Charizard',tier:'A',uso:24,rol:'Setter de Sol',habilidad:'Sequía',moveset:'Lanzallamas, Aire Afilado, Sofoco, Protección',manejo:'Roca lo hace pedazos (Roca Afilada de Rhyperior). No lleves Heliolisk bajo su Sol.'},
+ {nombre:'Staraptor',tier:'A',uso:22,rol:'Atacante físico / Pivot',habilidad:'Intimidación',moveset:'Pájaro Osado, Doble Filo, A Bocajarro, U-turn',manejo:'Eléctrico/Hielo/Roca lo frenan. Cuidado: tiene Intimidación y U-turn.'},
+ {nombre:'Farigiraf',tier:'A',uso:21,rol:'Setter TR',habilidad:'Cola Armadura',moveset:'Psíquico, Hiperrayo, Sala de Truco, Refuerzo',manejo:'Su Cola Armadura bloquea prioridad. Presión especial directa.'},
+ {nombre:'Sneasler',tier:'A',uso:20,rol:'Sweeper físico rápido',habilidad:'Sin Guardia',moveset:'Demolición, Lanzamiento Veneno, Garra Brutal, Protección',manejo:'Psíquico/Hada/Volador lo frenan. Brillo Mágico y Fuerza Psíquica responden.'},
+ {nombre:'Pelipper',tier:'B',uso:16,rol:'Setter de Lluvia',habilidad:'Llovizna',moveset:'Hidrobomba, Vendaval, Viento Afín, Protección',manejo:'Es el motor de la Lluvia: objetivo #1 turno 1. Eléctrico lo derriba.'},
+ {nombre:'Swampert Mega',tier:'B',uso:15,rol:'Sweeper de Lluvia',habilidad:'Cabeza Roca',moveset:'Terremoto, Cascada, Puño Hielo, Protección',manejo:'Bajo Lluvia y con Cabeza Roca es brutal. Solo Planta lo frena (x4).'},
+ {nombre:'Archaludon',tier:'B',uso:14,rol:'Tank especial',habilidad:'Cuerpo Puro',moveset:'Foco Resplandor, Vozarrón, Bola Voltio, Protección',manejo:'Lucha y Tierra lo rompen. Terremoto/Fuerza Bruta de Rhyperior.'},
+ {nombre:'Hatterene',tier:'B',uso:13,rol:'Setter TR / Anti-Prankster',habilidad:'Espejo Mágico',moveset:'Brillo Mágico, Fuerza Psíquica, Sala de Truco, Encanto',manejo:'Espejo Mágico evita status. Golpéala con Siniestro/Acero/Veneno.'},
+ {nombre:'Grimmsnarl',tier:'B',uso:12,rol:'Soporte Prankster',habilidad:'Bromas Pesadas',moveset:'Bola Sombra, Reflejo, Pantalla de Luz, Cosquillas',manejo:'Espejo Mágico rebota sus pantallas. Hada/Acero lo presiona.'},
+ {nombre:'Annihilape',tier:'B',uso:11,rol:'Sweeper / Defiant',habilidad:'Espíritu Vital',moveset:'Puño Furia, Golpe Fantasma, Tinieblas, Protección',manejo:'Cuidado con subirle el Ataque. Hada (Brillo Mágico) lo neutraliza.'},
+ {nombre:'Mega Mawile',tier:'B',uso:10,rol:'Wallbreaker físico',habilidad:'Fuerza Bruta',moveset:'Carantoña, Fuerza Lunar, Mazazo, Protección',manejo:'Fuego y Tierra la funden. Patada Ígnea / Terremoto.'},
+ {nombre:'Empoleon',tier:'C',uso:8,rol:'Tank / Pivot',habilidad:'Competitivo',moveset:'Surf, Rayo de Hielo, Flash Cañón, Protección',manejo:'Eléctrico y Lucha lo presionan. Trueno de Heliolisk.'},
+ {nombre:'Rhyperior',tier:'C',uso:7,rol:'Sweeper físico TR',habilidad:'Pararrayos',moveset:'Terremoto, Roca Afilada, Fuerza Bruta, Protección',manejo:'Débil x4 a Agua/Planta. Surf o Energibola lo barren.'},
+ {nombre:'Heliolisk',tier:'C',uso:6,rol:'Pivot / Weather Abuser',habilidad:'Piel Seca',moveset:'Trueno, Rayo, Voltio Cambio, Parábola',manejo:'Tierra lo ignora (Terremoto). Bajo Sol pierde PS por Piel Seca.'},
+ {nombre:'Scovillain',tier:'C',uso:5,rol:'Atacante mixto anti-Sol',habilidad:'Clorofila',moveset:'Llamarada, Energibola, Drenadoras, Protección',manejo:'Volador/Fuego/Psíquico lo frenan. Aire Afilado responde.'},
+ {nombre:'Ninetales Alola',tier:'C',uso:5,rol:'Setter de Nieve',habilidad:'Nevada',moveset:'Rayo Aurora, Bola Hielo, Viento Hielo, Velo Aurora',manejo:'Acero/Fuego/Roca la rompen. Flash Cañón / Patada Ígnea.'},
+ {nombre:'Tyranitar',tier:'C',uso:4,rol:'Setter de Arena',habilidad:'Chorro Arena',moveset:'Roca Afilada, Triturar, Terremoto, Protección',manejo:'Débil x4 a Lucha. Fuerza Bruta / Romperocas lo destrozan.'},
+ {nombre:'Reuniclus',tier:'C',uso:4,rol:'Setter TR especial',habilidad:'Funda',moveset:'Psíquico, Bola Sombra, Sala de Truco, Recuperación',manejo:'Siniestro lo ignora (Última Palabra). Presión con Incineroar.'}];
+
+/* ===================== TABLA DE TIPOS ES (Fase 1) ===================== */
+const CHART={Normal:{se:[],nve:['Roca','Acero'],no:['Fantasma']},Fuego:{se:['Planta','Hielo','Bicho','Acero'],nve:['Fuego','Agua','Roca','Dragón'],no:[]},Agua:{se:['Fuego','Tierra','Roca'],nve:['Agua','Planta','Dragón'],no:[]},Eléctrico:{se:['Agua','Volador'],nve:['Eléctrico','Planta','Dragón'],no:['Tierra']},Planta:{se:['Agua','Tierra','Roca'],nve:['Fuego','Planta','Veneno','Volador','Bicho','Dragón','Acero'],no:[]},Hielo:{se:['Planta','Tierra','Volador','Dragón'],nve:['Fuego','Agua','Hielo','Acero'],no:[]},Lucha:{se:['Normal','Hielo','Roca','Siniestro','Acero'],nve:['Veneno','Volador','Psíquico','Bicho','Hada'],no:['Fantasma']},Veneno:{se:['Planta','Hada'],nve:['Veneno','Tierra','Roca','Fantasma'],no:['Acero']},Tierra:{se:['Fuego','Eléctrico','Veneno','Roca','Acero'],nve:['Planta','Bicho'],no:['Volador']},Volador:{se:['Planta','Lucha','Bicho'],nve:['Eléctrico','Roca','Acero'],no:[]},Psíquico:{se:['Lucha','Veneno'],nve:['Psíquico','Acero'],no:['Siniestro']},Bicho:{se:['Planta','Psíquico','Siniestro'],nve:['Fuego','Lucha','Veneno','Volador','Fantasma','Acero','Hada'],no:[]},Roca:{se:['Fuego','Hielo','Volador','Bicho'],nve:['Lucha','Tierra','Acero'],no:[]},Fantasma:{se:['Psíquico','Fantasma'],nve:['Siniestro'],no:['Normal']},Dragón:{se:['Dragón'],nve:['Acero'],no:['Hada']},Siniestro:{se:['Psíquico','Fantasma'],nve:['Lucha','Siniestro','Hada'],no:[]},Acero:{se:['Hielo','Roca','Hada'],nve:['Fuego','Agua','Eléctrico','Acero'],no:[]},Hada:{se:['Lucha','Dragón','Siniestro'],nve:['Fuego','Veneno','Acero'],no:[]}};
+function efectividad(atk,defTypes){const c=CHART[atk];if(!c)return 1;let m=1;for(const d of defTypes){if(c.no.includes(d))m*=0;else if(c.se.includes(d))m*=2;else if(c.nve.includes(d))m*=.5}return m}
+function getTypes(nombre){if(!nombre)return[];if(POKEMON_TYPES[nombre])return POKEMON_TYPES[nombre];const lower=nombre.toLowerCase().trim();for(const k of Object.keys(POKEMON_TYPES))if(k.toLowerCase()===lower)return POKEMON_TYPES[k];for(const k of Object.keys(POKEMON_TYPES))if(lower.includes(k.toLowerCase())||k.toLowerCase().includes(lower))return POKEMON_TYPES[k];return[]}
+const norm=s=>(s||'').toLowerCase();
+const movesText=slot=>(slot.moves||[]).join(' | ').toLowerCase();
+const slotMoves=slot=>(slot.moves||[]).filter(Boolean);
+function movesIncluyen(slot,t){return movesText(slot).includes(t.toLowerCase())}
+function moveTypesDeSlot(slot){const s=new Set();for(const mv of slotMoves(slot)){const t=MOVE_TYPES[mv.trim()];if(t)s.add(t)}return s}
+const slotLleno=slot=>!!(slot&&slot.nombre&&slot.nombre.trim());
+function detectarRol(slot){const{ps=0,atk=0,def=0,spa=0,spd=0,vel=0}=slot.ivs||{};const hab=norm(slot.habilidad);
+ if(movesIncluyen(slot,'Sala de Truco')&&(spa>=18||ps>=20))return{rol:'Setter TR',icono:'⏱️'};
+ if(hab.includes('intimidación')&&movesIncluyen(slot,'Sorpresa'))return{rol:'Soporte / Control',icono:'🛡️'};
+ if(hab.includes('piel seca')&&movesIncluyen(slot,'Voltio'))return{rol:'Pivot / Weather Abuser',icono:'🔄'};
+ if(hab.includes('cola armadura')&&movesIncluyen(slot,'Sala de Truco'))return{rol:'Setter TR (Anti-Prioridad)',icono:'⏱️🛡️'};
+ if(hab.includes('espejo mágico'))return{rol:'Setter TR / Anti-Prankster',icono:'🪞'};
+ if(atk>=20&&vel===0&&spa===0)return{rol:'Sweeper Físico TR',icono:'⚔️'};
+ if(spa>=20&&vel===0&&atk===0)return{rol:'Sweeper Especial TR',icono:'✨'};
+ if(spa>=20&&vel>=14)return{rol:'Atacante Especial Rápido',icono:'⚡'};
+ if(atk>=20&&vel>=14)return{rol:'Atacante Físico Rápido',icono:'💥'};
+ if((def>=20||spd>=14)&&ps>=20)return{rol:'Tank',icono:'🏰'};
+ if(PIVOT_MOVES.some(m=>movesIncluyen(slot,m)))return{rol:'Pivot',icono:'🔄'};
+ return{rol:'Sin definir',icono:'❓'}}
+const llenosDe=team=>team.slots.filter(slotLleno);
+function equipoAbilities(team){return llenosDe(team).map(s=>norm(s.habilidad))}
+function equipoTieneHabilidad(team,sub){return equipoAbilities(team).some(a=>a.includes(sub.toLowerCase()))}
+function equipoMoveTypes(team){const set=new Set();for(const s of llenosDe(team))moveTypesDeSlot(s).forEach(t=>set.add(t));return set}
+function equipoTieneMovePalabra(team,p){return llenosDe(team).some(s=>movesIncluyen(s,p))}
+function settersTR(team){return llenosDe(team).filter(s=>detectarRol(s).rol.startsWith('Setter TR'))}
+function tieneIntimidacion(team){return equipoTieneHabilidad(team,'intimidación')}
+function cubreTipo(team,tipoDef){const tm=equipoMoveTypes(team);for(const atk of tm)if(efectividad(atk,[tipoDef])>=2)return true;return false}
+function sinergiasEquipo(team){const llenos=llenosDe(team);if(llenos.length<6)return null;const out=[];
+ if(settersTR(team).length>=2)out.push({estado:'ok',texto:'✅ TR robusto — Doble setter de Sala de Truco'});
+ if(tieneIntimidacion(team)&&equipoTieneMovePalabra(team,'Voltio Cambio'))out.push({estado:'ok',texto:'✅ Pivot Chain activa — Intimidación + Voltio Cambio'});
+ if(equipoTieneHabilidad(team,'piel seca')&&llenos.some(s=>slotMoves(s).some(m=>AREA_MOVES.includes(m.trim()))))out.push({estado:'ok',texto:'✅ Abusas de la Lluvia rival — Piel Seca + moves de área'});
+ if(equipoTieneHabilidad(team,'espejo mágico'))out.push({estado:'ok',texto:'✅ Cubierto contra Prankster — Espejo Mágico presente'});
+ if(!cubreTipo(team,'Siniestro'))out.push({estado:'warn',texto:'⚠️ Sin respuesta a tipo Siniestro'});
+ if(!cubreTipo(team,'Lucha'))out.push({estado:'warn',texto:'⚠️ Sin respuesta a tipo Lucha'});
+ if(!tieneIntimidacion(team)&&settersTR(team).length===0)out.push({estado:'bad',texto:'❌ Sin respuesta física — ni Intimidación ni Setter TR'});
+ return out}
+function reglasCriticasEquipo(team){const llenos=llenosDe(team);const out=[];
+ if(llenos.some(s=>movesIncluyen(s,'Terremoto'))){const af=llenos.filter(s=>!norm(s.habilidad).includes('levitación')&&!getTypes(s.nombre).includes('Volador')).map(s=>s.nombre);if(af.length)out.push({icono:'⚠️',texto:'NUNCA usar Terremoto con '+af.join(', ')+' en campo'})}
+ if(llenos.some(s=>movesIncluyen(s,'Surf'))){const db=llenos.filter(s=>efectividad('Agua',getTypes(s.nombre))>=2).map(s=>s.nombre);if(db.length)out.push({icono:'⚠️',texto:'NUNCA usar Surf con '+db.join(', ')+' en campo'})}
+ for(const s of llenos)if(norm(s.habilidad).includes('piel seca'))out.push({icono:'⚠️',texto:s.nombre+' NO entra bajo Sol rival — pierde 12.5% PS/turno'});
+ if(settersTR(team).length>=2)out.push({icono:'✅',texto:'Si TR rival activo — sobreescribe con tu propio TR'});
+ if(tieneIntimidacion(team))out.push({icono:'🚫',texto:'NO usar Intimidación con Defiant/Contrary rival visible'});
+ return out}
+function detectarDinamicas(nombres){const limpios=nombres.map(n=>(n||'').trim()).filter(Boolean);const activas={};const lista=[];
+ for(const[key,def]of Object.entries(DYNAMIC_KEYS)){const match=limpios.find(n=>def.triggers.some(t=>n.toLowerCase().includes(t.toLowerCase())));if(match){activas[key]=true;let nota='';if(key==='nieve')nota='(verificar si es Ninetales de Alola por su habilidad Nevada)';if(key==='cm')nota='(se asume Gengar Mega con Canto Mortal)';lista.push({key,label:def.label,tipo:def.tipo,match,nota})}}
+ const pivots=limpios.filter(n=>KNOWN_PIVOTS.some(p=>n.toLowerCase().includes(p.toLowerCase())));
+ if(pivots.length>=2){activas.pivot=true;lista.push({key:'pivot',label:'Pivot rival',tipo:'amenaza',match:pivots.join(', '),nota:''})}
+ return{activas,lista}}
+function detectarSinergias(activas){return KNOWN_SYNERGIES.filter(s=>s.req.every(k=>activas[k])).map(s=>({req:s.req.map(k=>(DYNAMIC_KEYS[k]&&DYNAMIC_KEYS[k].label)||(k==='pivot'?'Pivot rival':k)),desc:s.desc,fuerte:s.fuerte}))}
+function nivelPeligro(activas,sinergias){const n=Object.keys(activas).length;const hayFuerte=sinergias.some(s=>s.fuerte);const hay=sinergias.length>0;if(n===0)return 0;if(n>=3&&hayFuerte)return 5;if(n>=3)return 4;if(n===2&&hay)return 3;if(n===2)return 2;return 1}
+const E={ok:{estado:'ok',icono:'✅',label:'Cubierto'},warn:{estado:'warn',icono:'⚠️',label:'Parcial'},bad:{estado:'bad',icono:'❌',label:'Sin respuesta'}};
+function coberturaDinamica(key,team){const mt=equipoMoveTypes(team);const tieneArea=llenosDe(team).some(s=>slotMoves(s).some(m=>AREA_MOVES.includes(m.trim())));const cuentaTipo=(...tipos)=>llenosDe(team).filter(s=>getTypes(s.nombre).some(t=>tipos.includes(t))).length;const fast=llenosDe(team).some(s=>(s.ivs&&s.ivs.vel||0)>=14);
+ switch(key){
+  case'lluvia':if(equipoTieneHabilidad(team,'piel seca')||mt.has('Eléctrico'))return{...E.ok,detalle:'Piel Seca o moves Eléctricos neutralizan a los sweepers de Lluvia.'};if(mt.has('Agua'))return{...E.warn,detalle:'Tienes moves de Agua propios, pero la Lluvia también potencia los suyos.'};return{...E.bad,detalle:'Ni Piel Seca ni moves Eléctricos: la Lluvia te pasa por encima.'};
+  case'sol':if(equipoTieneHabilidad(team,'clorofila')||mt.has('Roca'))return{...E.ok,detalle:'Clorofila propia o moves de Roca castigan a los abusadores del Sol.'};if(mt.has('Agua'))return{...E.warn,detalle:'Moves de Agua ayudan, pero el Sol los debilita.'};return{...E.bad,detalle:'Sin Clorofila ni Roca/Agua: poco que hacer contra el Sol.'};
+  case'arena':{const c=cuentaTipo('Tierra','Roca','Acero');if(c>=2)return{...E.ok,detalle:c+' Pokémon Tierra/Roca/Acero inmunes al desgaste de Arena.'};if(c===1)return{...E.warn,detalle:'1 Pokémon resiste la Arena; el resto sufre desgaste.'};return{...E.bad,detalle:'Ningún Pokémon Tierra/Roca/Acero: toda tu plantilla pierde PS.'}}
+  case'tr':{const c=settersTR(team).length;if(c>=2)return{...E.ok,detalle:c+' setters TR propios: puedes sobreescribir el TR rival.'};if(c===1)return{...E.warn,detalle:'1 setter TR: puedes contestar, pero sin red de seguridad.'};return{...E.bad,detalle:'Sin setters TR propios: jugarás lento toda la partida.'}}
+  case'defiant':if(!tieneIntimidacion(team))return{...E.ok,detalle:'No usas Intimidación: nada que aprovechen Defiant/Contrary.'};if(equipoTieneMovePalabra(team,'Fuerza Bruta')||equipoTieneMovePalabra(team,'Fuerza Psíquica'))return{...E.warn,detalle:'Llevas Intimidación, pero tienes counters (Fuerza Bruta / Fuerza Psíquica).'};return{...E.bad,detalle:'Intimidación sin counters: les regalas Ataque a Kingambit/Annihilape.'};
+  case'prankster':if(equipoTieneHabilidad(team,'espejo mágico'))return{...E.ok,detalle:'Espejo Mágico rebota todos sus status con prioridad.'};return{...E.bad,detalle:'Sin Espejo Mágico: Encore/Truco quedan sin respuesta.'};
+  case'cm':if(fast)return{...E.warn,detalle:'Requiere presión ofensiva inmediata: tienes atacantes rápidos para forzar el cambio.'};return{...E.bad,detalle:'Sin atacantes rápidos: el Canto Mortal te gana la carrera de turnos.'};
+  case'redireccion':if(tieneArea)return{...E.warn,detalle:'Moves de área (Surf, Chispazo) ignoran la redirección parcialmente.'};return{...E.bad,detalle:'Todos tus ataques son de objetivo único: la redirección te bloquea.'};
+  case'ilusion':return{...E.warn,detalle:'Identifica al Zoroark real. Tip: el disfrazado no recibe daño de clima (Arena/Granizo) si su tipo real es inmune.'};
+  case'nieve':if(mt.has('Fuego')||mt.has('Roca'))return{...E.ok,detalle:'Moves de Fuego/Roca rompen a los abusadores de Nieve.'};if(cuentaTipo('Hielo','Acero')>=1)return{...E.warn,detalle:'Algún tipo resistente al granizo, pero sin presión ofensiva clara.'};return{...E.bad,detalle:'Velo Aurora + Nieve te dejan sin daño suficiente.'};
+  case'pivot':return{...E.warn,detalle:'Cadena de pivots rival: prioriza romper su momentum con tus propios pivots o presión.'};
+  default:return{...E.warn,detalle:'Dinámica detectada: juega con cuidado.'}}}
+function llevarDejar(team,activas){const scored=llenosDe(team).map(s=>{let score=0;const reasons=[];const hab=norm(s.habilidad);const rol=detectarRol(s).rol;const vel=s.ivs&&s.ivs.vel||0;
+ if(activas.defiant&&hab.includes('intimidación')){score-=100;reasons.push('Intimidación alimenta Defiant/Contrary')}
+ if(activas.lluvia&&hab.includes('piel seca')){score+=60;reasons.push('Piel Seca anula la Lluvia')}
+ if(activas.sol&&hab.includes('piel seca')){score-=60;reasons.push('Piel Seca pierde PS bajo Sol')}
+ if(activas.tr&&rol.startsWith('Setter TR')){score+=45;reasons.push('Setter TR para sobreescribir')}
+ if(activas.prankster&&hab.includes('espejo mágico')){score+=55;reasons.push('Espejo Mágico anti-Prankster')}
+ if(activas.cm&&vel>=14){score+=35;reasons.push('Rápido: presiona contra Canto Mortal')}
+ if(rol.startsWith('Setter TR'))score+=10;if(hab.includes('intimidación')&&!activas.defiant)score+=10;if(vel>=14)score+=5;
+ return{nombre:s.nombre,score,reasons}});
+ const dejar=scored.filter(x=>x.score<0).sort((a,b)=>a.score-b.score);
+ const llevar=scored.filter(x=>x.score>=0).sort((a,b)=>b.score-a.score).slice(0,4);
+ return{llevar,dejar}}
+function aperturaRecomendada(a){if(a.defiant)return APERTURAS.beta;if(a.lluvia)return APERTURAS.gamma;if(a.sol)return APERTURAS.delta;if(a.tr)return APERTURAS.omega;if(a.cm)return APERTURAS.zeta;if(a.prankster)return APERTURAS.alpha;if(a.pivot)return APERTURAS.epsilon;return APERTURAS.alpha}
+function targetTurno1(nombres){const limpios=nombres.map(n=>(n||'').trim()).filter(Boolean);const find=(...c)=>limpios.find(n=>c.some(x=>n.toLowerCase().includes(x.toLowerCase())));const targets=[];
+ const clima=find('Pelipper','Politoed','Torkoal','Ninetales');if(clima)targets.push({nombre:clima,motivo:'Setter de clima — córtalo de raíz'});
+ const redir=find('Sinistcha','Oranguru');if(redir)targets.push({nombre:redir,motivo:'Redirección rival'});
+ const trS=find('Farigiraf','Hatterene','Reuniclus','Cofagrigus');if(trS)targets.push({nombre:trS,motivo:'Setter de Trick Room rival'});
+ const defi=find('Kingambit','Annihilape','Staraptor');if(defi)targets.push({nombre:defi,motivo:'Defiant/Contrary — neutralízalo antes de que escale'});
+ const rest=limpios.find(n=>!targets.some(t=>t.nombre===n));if(rest)targets.push({nombre:rest,motivo:'Sweeper potencial — vigílalo'});
+ const vistos=new Set();return targets.filter(t=>vistos.has(t.nombre)?false:vistos.add(t.nombre))}
+function reglasCriticasCombate(team,nombres){const limpios=nombres.map(n=>(n||'').trim()).filter(Boolean);const tr=sub=>limpios.some(n=>n.toLowerCase().includes(sub.toLowerCase()));const out=[];
+ if(tr('Kingambit'))out.push({icono:'🚫',texto:'No usar Intimidación (Kingambit tiene Defiant)'});
+ if(tr('Sinistcha'))out.push({icono:'🚫',texto:'Sorpresa no funciona contra Sinistcha — usar Surf / área'});
+ if(tr('Gengar'))out.push({icono:'🚫',texto:'No stall contra Gengar — presión inmediata (Canto Mortal)'});
+ if(llenosDe(team).some(s=>movesIncluyen(s,'Terremoto'))){const vol=limpios.filter(n=>getTypes(n).includes('Volador'));if(vol.length)out.push({icono:'⚠️',texto:'Terremoto no afecta a '+vol.join(', ')+' (tipo Volador)'})}
+ if(tr('Zoroark'))out.push({icono:'👁️',texto:'Identificar Zoroark: no recibe daño de clima si su tipo real es inmune'});
+ return out}
+function amenazaMeta(metaNombre,team){const tipos=getTypes(metaNombre);const llenos=llenosDe(team);if(!tipos.length||!llenos.length)return'Ninguna';let d=0;for(const s of llenos){const dt=getTypes(s.nombre);if(!dt.length)continue;if(tipos.some(t=>efectividad(t,dt)>=2))d++}if(d>=3)return'Alta';if(d===2)return'Media';if(d===1)return'Baja';return'Ninguna'}
+
+/* ===================== STORAGE (Fase 1 + base/slug) ===================== */
+const K={teams:'vgc_teams',activeTeam:'vgc_active_team',rivals:'vgc_rivals',theme:'vgc_theme',seeded:'vgc_seeded'};
+function uid(){return'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
+function slotVacio(){return{nombre:'',slug:'',habilidad:'',objeto:'',naturaleza:'Modesta',moves:['','','',''],ivs:{ps:0,atk:0,def:0,spa:0,spd:0,vel:0},base:null}}
+function equipoVacio(nombre){return{id:uid(),nombre:nombre||'Nuevo equipo',slots:Array.from({length:6},slotVacio)}}
+function mk(nombre,habilidad,objeto,naturaleza,moves,ivs){return{nombre,slug:'',habilidad,objeto,naturaleza,moves,ivs,base:null}}
+function equipoPrincipal(){return{id:uid(),nombre:'Equipo Principal',slots:[
+ mk('Hatterene','Espejo Mágico','Vidasfera','Modesta',['Sala de Truco','Brillo Mágico','Fuerza Psíquica','Encanto'],{ps:20,atk:0,def:8,spa:32,spd:6,vel:0}),
+ mk('Empoleon','Tenacidad','Restos','Serena',['Surf','Rayo de Hielo','Flash Cañón','Protección'],{ps:20,atk:0,def:32,spa:10,spd:4,vel:0}),
+ mk('Incineroar','Intimidación','Baya Zidra','Prudente',['Sorpresa','Patada Ígnea','Última Palabra','Protección'],{ps:32,atk:10,def:8,spa:0,spd:16,vel:0}),
+ mk('Rhyperior','Pararrayos','Banda Focus','Firme',['Terremoto','Romperocas','Fuerza Bruta','Protección'],{ps:32,atk:20,def:0,spa:0,spd:14,vel:0}),
+ mk('Heliolisk','Piel Seca','Cascabel Nácar','Modesta',['Trueno','Rayo','Voltio Cambio','Parábola'],{ps:10,atk:0,def:0,spa:32,spd:8,vel:16}),
+ mk('Farigiraf','Cola Armadura','Restos','Modesta',['Sala de Truco','Láser Doble','Refuerzos','Protección'],{ps:32,atk:0,def:8,spa:18,spd:8,vel:0})]}}
+function read(key,fb){try{const r=localStorage.getItem(key);return r==null?fb:JSON.parse(r)}catch(e){return fb}}
+function writeLS(key,v){try{localStorage.setItem(key,JSON.stringify(v));if(typeof SYNC_KEYS!=='undefined'&&SYNC_KEYS.indexOf(key)>=0)scheduleCloudSave()}catch(e){}}
+function initData(){if(!localStorage.getItem(K.seeded)){const p=equipoPrincipal();writeLS(K.teams,[p]);writeLS(K.activeTeam,p.id);writeLS(K.rivals,[]);localStorage.setItem(K.seeded,'1')}}
+/* ===================== SUPABASE — LOGIN + SINCRONIZACIÓN ===================== */
+const SB_URL='https://nbyitrnzhgffzvupiisc.supabase.co';
+const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ieWl0cm56aGdmZnp2dXBpaXNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI3NTc0NTMsImV4cCI6MjA5ODMzMzQ1M30.uZ2Qfj7it9qQGkxFUiAzZQ3MaSCroMeALepqsQfhg8I';
+const SUPA_OK=!!(window.supabase&&window.supabase.createClient);
+if(SUPA_OK){try{window.__sb=window.supabase.createClient(SB_URL,SB_ANON,{auth:{lock:(n,a,fn)=>fn()}})}catch(e){console.warn('supabase init',e)}}
+const SYNC_KEYS=['vgc_teams','vgc_active_team','vgc_rivals','vgc_regulations','vgc_active_reg','vgc_theme'];
+let __cloudTimer=null;
+function scheduleCloudSave(){if(!window.__sbSession||!window.__sb)return;clearTimeout(__cloudTimer);__cloudTimer=setTimeout(saveCloud,1500)}
+async function saveCloud(){if(!window.__sbSession||!window.__sb)return;const data={};for(const k of SYNC_KEYS){const v=localStorage.getItem(k);if(v!=null)data[k]=v}try{await window.__sb.from('vgc_data').upsert({user_id:window.__sbSession.user.id,data:data,updated_at:new Date().toISOString()})}catch(e){console.warn('cloud save',e)}}
+async function loadCloud(session){if(!window.__sb)return;try{const r=await window.__sb.from('vgc_data').select('data').eq('user_id',session.user.id).maybeSingle();if(r.error){console.warn('cloud load',r.error);return}if(r.data&&r.data.data){const d=r.data.data;for(const k of SYNC_KEYS){if(d[k]!=null)localStorage.setItem(k,typeof d[k]==='string'?d[k]:JSON.stringify(d[k]))}}else{await saveCloud()}}catch(e){console.warn('cloud load',e)}}
+
+initData();
+
+/* ===================== FASE 2 — TABLA DE TIPOS EN ===================== */
+const TYPES_EN=['normal','fire','water','electric','grass','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
+const ES_TO_EN={'Normal':'normal','Fuego':'fire','Agua':'water','Eléctrico':'electric','Planta':'grass','Hielo':'ice','Lucha':'fighting','Veneno':'poison','Tierra':'ground','Volador':'flying','Psíquico':'psychic','Bicho':'bug','Roca':'rock','Fantasma':'ghost','Dragón':'dragon','Siniestro':'dark','Acero':'steel','Hada':'fairy'};
+const EN_TO_ES={};for(const k in ES_TO_EN)EN_TO_ES[ES_TO_EN[k]]=k;
+const tEsEn=t=>ES_TO_EN[t]||(t||'').toLowerCase();
+const tEnEs=t=>EN_TO_ES[t]||t;
+const CHART_EN={normal:{se:[],nve:['rock','steel'],no:['ghost']},fire:{se:['grass','ice','bug','steel'],nve:['fire','water','rock','dragon'],no:[]},water:{se:['fire','ground','rock'],nve:['water','grass','dragon'],no:[]},electric:{se:['water','flying'],nve:['electric','grass','dragon'],no:['ground']},grass:{se:['water','ground','rock'],nve:['fire','grass','poison','flying','bug','dragon','steel'],no:[]},ice:{se:['grass','ground','flying','dragon'],nve:['fire','water','ice','steel'],no:[]},fighting:{se:['normal','ice','rock','dark','steel'],nve:['poison','flying','psychic','bug','fairy'],no:['ghost']},poison:{se:['grass','fairy'],nve:['poison','ground','rock','ghost'],no:['steel']},ground:{se:['fire','electric','poison','rock','steel'],nve:['grass','bug'],no:['flying']},flying:{se:['grass','fighting','bug'],nve:['electric','rock','steel'],no:[]},psychic:{se:['fighting','poison'],nve:['psychic','steel'],no:['dark']},bug:{se:['grass','psychic','dark'],nve:['fire','fighting','poison','flying','ghost','steel','fairy'],no:[]},rock:{se:['fire','ice','flying','bug'],nve:['fighting','ground','steel'],no:[]},ghost:{se:['psychic','ghost'],nve:['dark'],no:['normal']},dragon:{se:['dragon'],nve:['steel'],no:['fairy']},dark:{se:['psychic','ghost'],nve:['fighting','dark','fairy'],no:[]},steel:{se:['ice','rock','fairy'],nve:['fire','water','electric','steel'],no:[]},fairy:{se:['fighting','dragon','dark'],nve:['fire','poison','steel'],no:[]}};
+function effEN(moveType,defTypes){const c=CHART_EN[moveType];if(!c)return 1;let m=1;for(const d of(defTypes||[])){if(c.no.includes(d))m*=0;else if(c.se.includes(d))m*=2;else if(c.nve.includes(d))m*=.5}return m}
+
+/* ===================== FASE 2 — STATS FINALES ===================== */
+const NATURE_MODS={'Modesta':{up:'spa',down:'atk'},'Firme':{up:'atk',down:'spa'},'Prudente':{up:'spd',down:'vel'},'Serena':{up:'spa',down:'vel'},'Tranquila':{up:'spd',down:'atk'},'Alegre':{up:'vel',down:'spa'},'Ingenua':{up:'vel',down:'spd'},'Pícara':{up:'vel',down:'def'},'Agitada':{up:'atk',down:'spd'},'Mansa':{up:'def',down:'atk'},'Audaz':{up:'def',down:'vel'},'Osada':{up:'atk',down:'def'},'Afable':{up:'spa',down:'spd'},'Plácida':{up:'def',down:'spa'},'Seria':{up:null,down:null}};
+function natMod(nat,k){if(k==='ps')return 1;const n=NATURE_MODS[nat];if(!n||!n.up)return 1;if(n.up===k)return 1.1;if(n.down===k)return 0.9;return 1}
+function finalStat(base,iv,nat,k){const b=Number(base)||0,i=Number(iv)||0;if(k==='ps')return Math.floor((2*b+i)*50/100)+50+10;return Math.floor((Math.floor((2*b+i)*50/100)+5)*natMod(nat,k))}
+function finalStats(baseStats,ivs,nat){const out={};for(const k of['ps','atk','def','spa','spd','vel'])out[k]=finalStat((baseStats&&baseStats[k])||0,(ivs&&ivs[k])||0,nat,k);return out}
+function highLow(stats){const ks=['ps','atk','def','spa','spd','vel'];let hi=ks[0],lo=ks[0];for(const k of ks){if(stats[k]>stats[hi])hi=k;if(stats[k]<stats[lo])lo=k}return{hi,lo}}
+
+/* ===================== FASE 2 — CHAMPIONS DB ===================== */
+const CHAMP_MEGAS={'gyarados-mega':{types:['water','dark'],ability:'mold-breaker',statsModifier:{atk:40,def:10,spd:10}},'hatterene-mega':null,'scovillain-mega':{ability:'salpicante',description:'Quema al rival que lo ataque directamente'},'raichu-mega-x':{types:['electric','fighting'],ability:'electric-surge',description:'Activa Terrain Eléctrico al entrar'},'raichu-mega-y':{types:['electric','psychic'],ability:'psychic-surge'},'staraptor-mega':{ability:'contrary',description:'Invierte cambios de stat — Close Combat sube Def/SpD'},'metagross-mega':{ability:'tough-claws'},'swampert-mega':{ability:'swift-swim',description:'Duplica Velocidad bajo Lluvia + Wave Crash disponible'}};
+const CHAMP_ABILITIES={'salpicante':'Quema automáticamente al rival que lo ataque física o especialmente','eelevate':'Levitación + Beast Boost — sube el stat más alto al hacer KO','cola-armadura':'En Champions: bloquea moves de prioridad contra este Pokémon y aliados','poder-solar-champions':'Sube SpA 50% bajo Sol — pierde 12.5% PS/turno'};
+const CHAMP_MOVES={'voltio-impulso':{power:70,type:'electric',category:'physical',priority:1,effect:'+1 Vel si golpea'},'trueno-ancestral':{power:100,type:'electric',category:'special',effect:'Siempre paraliza'}};
+const CHAMP_DEFAULT={megas:CHAMP_MEGAS,abilities:CHAMP_ABILITIES,moves:CHAMP_MOVES};
+function loadChampions(){const s=read('vgc_champions_db',null);if(!s)return JSON.parse(JSON.stringify(CHAMP_DEFAULT));return{megas:{...CHAMP_MEGAS,...(s.megas||{})},abilities:{...CHAMP_ABILITIES,...(s.abilities||{})},moves:{...CHAMP_MOVES,...(s.moves||{})}}}
+function saveChampions(d){writeLS('vgc_champions_db',d)}
+function resetChampions(){try{localStorage.removeItem('vgc_champions_db')}catch(e){}return JSON.parse(JSON.stringify(CHAMP_DEFAULT))}
+function championsMega(slug){const d=loadChampions();return d.megas[(slug||'').toLowerCase().trim()]||null}
+
+/* ===================== FASE 2 — POKEAPI ===================== */
+const SLUG_ALIASES={'ninetales-alola':'Ninetales de Alola','raichu-alola':'Raichu de Alola','slowbro-galar':'Slowbro de Galar'};
+const AB_EN_ES={'intimidate':'Intimidación','dry-skin':'Piel Seca','magic-bounce':'Espejo Mágico','armor-tail':'Cola Armadura','drizzle':'Llovizna','drought':'Sequía','sand-stream':'Chorro Arena','snow-warning':'Nevada','levitate':'Levitación','lightning-rod':'Pararrayos','chlorophyll':'Clorofila','swift-swim':'Nado Rápido','sand-rush':'Ímpetu Arena','torrent':'Torrente','blaze':'Mar Llamas','overgrow':'Espesura','competitive':'Tenacidad','defiant':'Competitivo','contrary':'Respondón'};
+function prettyAbility(slug){if(!slug)return'';if(AB_EN_ES[slug])return AB_EN_ES[slug];return slug.split('-').map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join(' ')}
+function displayName(slug){if(SLUG_ALIASES[slug])return SLUG_ALIASES[slug];return(slug||'').split('-').map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join(' ')}
+function normalizePoke(raw){const sm={'hp':'ps','attack':'atk','defense':'def','special-attack':'spa','special-defense':'spd','speed':'vel'};const stats={ps:0,atk:0,def:0,spa:0,spd:0,vel:0};for(const s of raw.stats||[]){const k=sm[s.stat.name];if(k)stats[k]=s.base_stat}
+ const sp=raw.sprites||{};const other=sp.other||{};
+ const art=(other['official-artwork']&&other['official-artwork'].front_default)||(other.home&&other.home.front_default)||(other.dream_world&&other.dream_world.front_default)||sp.front_default;
+ return{slug:raw.name,stats,types:(raw.types||[]).map(t=>t.type.name),abilities:(raw.abilities||[]).map(a=>a.ability.name),sprite:art,spritePixel:sp.front_default,source:'pokeapi'}}
+function natLabel(n){const m=NATURE_MODS[n];if(!m||!m.up)return n+' (neutral)';const L={ps:'PS',atk:'Atk',def:'Def',spa:'SpA',spd:'SpD',vel:'Vel'};return n+' ('+L[m.up]+'↑ '+L[m.down]+'↓)'}
+async function fetchPokemonList(){const c=read('pokeapi_pokemon_list',null);if(c&&c.length>1300)return c;try{const r=await fetch('https://pokeapi.co/api/v2/pokemon?limit=1400');if(!r.ok)throw 0;const d=await r.json();const names=(d.results||[]).map(x=>x.name);writeLS('pokeapi_pokemon_list',names);return names}catch(e){return c||[]}}
+async function fetchPokemon(name){const slug=(name||'').toLowerCase().trim().replace(/\s+/g,'-');if(!slug)return null;const ck='pokeapi_cache_'+slug;const champ=championsMega(slug);let data=read(ck,null);
+ if(data&&data.spritePixel===undefined)data=null; // caché en formato antiguo (sin artwork) -> re-descargar
+ if(!data){try{const r=await fetch('https://pokeapi.co/api/v2/pokemon/'+slug);if(!r.ok)throw 0;const raw=await r.json();data=normalizePoke(raw);writeLS(ck,data)}catch(e){if(champ)return{slug,stats:{ps:0,atk:0,def:0,spa:0,spd:0,vel:0},types:champ.types||[],abilities:champ.ability?[champ.ability]:[],sprite:null,source:'champions',championsNote:champ.description};return{slug,error:true,source:'manual'}}}
+ if(champ){data={...data,source:'champions'};if(champ.types)data.types=champ.types;if(champ.ability)data.abilities=[champ.ability,...(data.abilities||[])];if(champ.statsModifier){data.stats={...data.stats};for(const k in champ.statsModifier)if(data.stats[k]!=null)data.stats[k]+=champ.statsModifier[k]}if(champ.description)data.championsNote=champ.description}
+ return data}
+
+/* ===================== FASE 2 — MOVES DB (poder/tipo) ===================== */
+const MOVES_DB={'surf':{power:90,type:'water',category:'special'},'rayo de hielo':{power:90,type:'ice',category:'special'},'flash cañón':{power:80,type:'steel',category:'special'},'brillo mágico':{power:80,type:'fairy',category:'special'},'fuerza psíquica':{power:80,type:'psychic',category:'special'},'patada ígnea':{power:85,type:'fire',category:'physical'},'sorpresa':{power:40,type:'normal',category:'physical'},'terremoto':{power:100,type:'ground',category:'physical'},'romperocas':{power:40,type:'fighting',category:'physical'},'fuerza bruta':{power:120,type:'fighting',category:'physical'},'trueno':{power:110,type:'electric',category:'special'},'rayo':{power:90,type:'electric',category:'special'},'voltio cambio':{power:70,type:'electric',category:'special'},'parábola':{power:65,type:'electric',category:'special'},'láser doble':{power:60,type:'normal',category:'special'},'chispazo':{power:80,type:'electric',category:'special'},'hidrobomba':{power:110,type:'water',category:'special'},'lanzallamas':{power:90,type:'fire',category:'special'},'energibola':{power:90,type:'grass',category:'special'},'roca afilada':{power:100,type:'rock',category:'physical'},'avalancha':{power:75,type:'rock',category:'physical'},'llamarada':{power:110,type:'fire',category:'special'}};
+function moveData(name){if(!name)return null;const k=name.toLowerCase().trim();if(MOVES_DB[k])return{name,...MOVES_DB[k]};const cm=loadChampions().moves[k];if(cm)return{name,power:cm.power,type:cm.type,category:cm.category};const mm=(typeof MOVE_BY_ES!=='undefined')?MOVE_BY_ES[itemNorm(name)]:null;if(mm&&mm.p>0)return{name,power:mm.p,type:mm.t,category:mm.c==='physical'?'physical':'special'};return null}
+
+/* ===================== FASE 2 — HELPERS DE TIPO / EQUIPO ===================== */
+function typesEN_ofName(name){const slug=(name||'').toLowerCase().trim().replace(/\s+/g,'-');const c=read('pokeapi_cache_'+slug,null);if(c&&c.types&&c.types.length)return c.types;const champ=championsMega(slug);if(champ&&champ.types)return champ.types;return getTypes(name).map(tEsEn)}
+function slotTypesEN(slot){if(slot.base&&slot.base.types&&slot.base.types.length)return slot.base.types;return typesEN_ofName(slot.nombre)}
+function moveTypesEN_ofSlot(slot){const set=new Set();for(const mv of slotMoves(slot)){const k=mv.trim();const sp=MOVE_TYPES[k];if(sp)set.add(tEsEn(sp));const md=moveData(k);if(md)set.add(md.type)}return[...set]}
+function teamCoverage(team){const members=llenosDe(team).map(s=>({moveTypes:moveTypesEN_ofSlot(s)}));const out={};for(const def of TYPES_EN){let c=0;for(const m of members)if(m.moveTypes.some(mt=>effEN(mt,[def])>=2))c++;out[def]={count:c,level:c>=2?'ok':c===1?'warn':'bad'}}return out}
+function teamWeaknesses(team){const members=llenosDe(team).map(s=>({types:slotTypesEN(s)}));const out={};for(const atk of TYPES_EN){let c=0;for(const m of members)if(effEN(atk,m.types)>=2)c++;out[atk]={count:c,level:c>=3?'bad':c===2?'warn':'ok'}}return out}
+
+/* ===================== FASE 2 — DAÑO ===================== */
+const ITEM_MODS={'vidasfera':1.3,'banda elegida':1.5,'cinta elegida':1.5,'gafas elegidas':1.5,'carbón':1.2,'imán':1.2,'semilla milagro':1.2,'agua mística':1.2,'pico afilado':1.2,'punta aguda':1.2,'púas':1.2,'cascabel nácar':1.125};
+const SPREAD_MOVES=['surf','terremoto','chispazo','romperocas','vendaval','brillo mágico','láser doble','parábola'];
+function weatherMod(mt,w){if(w==='lluvia'){if(mt==='water')return 1.5;if(mt==='fire')return 0.5}if(w==='sol'){if(mt==='fire')return 1.5;if(mt==='water')return 0.5}return 1}
+function itemMod(it){if(!it)return 1;return ITEM_MODS[it.toLowerCase().trim()]||1}
+/* Objetos VGC frecuentes: nombre ES (lo que se guarda, no rompe la lógica en español) + slug EN (sprite + subtítulo bilingüe) */
+const VGC_ITEMS=[{es:'Restos',slug:'leftovers'},{es:'Vidasfera',slug:'life-orb'},{es:'Cinta Elegida',slug:'choice-band'},{es:'Gafas Elegidas',slug:'choice-specs'},{es:'Pañuelo Elegido',slug:'choice-scarf'},{es:'Banda Focus',slug:'focus-sash'},{es:'Chaleco Asalto',slug:'assault-vest'},{es:'Baya Aranja',slug:'sitrus-berry'},{es:'Baya Ziuela',slug:'lum-berry'},{es:'Mineral Evolutivo',slug:'eviolite'},{es:'Casco Dentado',slug:'rocky-helmet'},{es:'Gafas Protectoras',slug:'safety-goggles'},{es:'Capa Furtiva',slug:'covert-cloak'},{es:'Seguro Debilidad',slug:'weakness-policy'},{es:'Amuleto Puro',slug:'clear-amulet'},{es:'Energía Potenciadora',slug:'booster-energy'},{es:'Hierba Mental',slug:'mental-herb'},{es:'Lupa',slug:'wide-lens'},{es:'Garra Rápida',slug:'quick-claw'},{es:'Concha Campana',slug:'shell-bell'},{es:'Globo Helio',slug:'air-balloon'},{es:'Bola Férrea',slug:'iron-ball'},{es:'Spray Bucal',slug:'throat-spray'},{es:'Dados Trucados',slug:'loaded-dice'},{es:'Carbón',slug:'charcoal'},{es:'Imán',slug:'magnet'},{es:'Semilla Milagro',slug:'miracle-seed'},{es:'Agua Mística',slug:'mystic-water'},{es:'Pico Afilado',slug:'sharp-beak'},{es:'Punta Aguda',slug:'poison-barb'},{es:'Roca Calor',slug:'heat-rock'},{es:'Roca Lluvia',slug:'damp-rock'},{es:'Roca Helada',slug:'icy-rock'},{es:'Roca Suave',slug:'smooth-rock'},{es:'Refractáctil',slug:'light-clay'},{es:'Toxiesfera',slug:'toxic-orb'},{es:'Llamasfera',slug:'flame-orb'},{es:'Cinta Fuerza',slug:'muscle-band'},{es:'Lentes Especiales',slug:'wise-glasses'},{es:'Botón Escape',slug:'eject-button'},{es:'Cápsula Escape',slug:'eject-pack'},{es:'Hierba Reflejo',slug:'mirror-herb'},{es:'Hierba Única',slug:'power-herb'}];
+function itemNorm(s){return(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
+const ITEM_BY_ES={};VGC_ITEMS.forEach(it=>{ITEM_BY_ES[itemNorm(it.es)]=it});
+function itemSlug(es){const it=ITEM_BY_ES[itemNorm(es)];return it?it.slug:null}
+function itemSpriteUrl(slug){return slug?('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/'+slug+'.png'):null}
+/* Movimientos VGC frecuentes (nombre ES → poder/tipo EN/categoría/precisión/PP). hp:true = escala con PS del usuario (Erupción/Hidrochorro). Fallback a manual si no está. */
+const MOVES=[
+ {es:'Sorpresa',p:40,t:'normal',c:'physical',acc:100,pp:10},{es:'Terremoto',p:100,t:'ground',c:'physical',acc:100,pp:10,spread:true},
+ {es:'Avalancha',p:75,t:'rock',c:'physical',acc:90,pp:10,spread:true},{es:'Roca Afilada',p:100,t:'rock',c:'physical',acc:80,pp:5},
+ {es:'Pedrada',p:25,t:'rock',c:'physical',acc:90,pp:10},{es:'Romperrocas',p:40,t:'fighting',c:'physical',acc:100,pp:15},
+ {es:'Ida y Vuelta',p:70,t:'bug',c:'physical',acc:100,pp:20},{es:'Tijera X',p:80,t:'bug',c:'physical',acc:100,pp:15},
+ {es:'Golpe Bajo',p:70,t:'dark',c:'physical',acc:100,pp:5},{es:'Juego Sucio',p:95,t:'dark',c:'physical',acc:100,pp:15},
+ {es:'Triturar',p:80,t:'dark',c:'physical',acc:100,pp:15},{es:'Tajo Umbrío',p:70,t:'dark',c:'physical',acc:100,pp:15},
+ {es:'Envite Ígneo',p:120,t:'fire',c:'physical',acc:100,pp:15},{es:'Puño Fuego',p:75,t:'fire',c:'physical',acc:100,pp:15},
+ {es:'Patada Ígnea',p:85,t:'fire',c:'physical',acc:90,pp:10},{es:'Puño Hielo',p:75,t:'ice',c:'physical',acc:100,pp:15},
+ {es:'Puño Trueno',p:75,t:'electric',c:'physical',acc:100,pp:15},{es:'Placaje Eléctrico',p:120,t:'electric',c:'physical',acc:100,pp:15},
+ {es:'Cabeza de Hierro',p:80,t:'steel',c:'physical',acc:100,pp:15},{es:'Cola Férrea',p:100,t:'steel',c:'physical',acc:75,pp:15},
+ {es:'Garra Umbría',p:70,t:'ghost',c:'physical',acc:100,pp:15},{es:'Cabezazo Zen',p:80,t:'psychic',c:'physical',acc:90,pp:15},
+ {es:'A Bocajarro',p:120,t:'fighting',c:'physical',acc:100,pp:5},{es:'Fuerza Bruta',p:120,t:'fighting',c:'physical',acc:100,pp:5},
+ {es:'Demolición',p:75,t:'fighting',c:'physical',acc:100,pp:15},{es:'Puño Drenaje',p:75,t:'fighting',c:'physical',acc:100,pp:10},
+ {es:'Doble Filo',p:120,t:'normal',c:'physical',acc:100,pp:15},{es:'Última Baza',p:140,t:'normal',c:'physical',acc:100,pp:5},
+ {es:'Acua Jet',p:40,t:'water',c:'physical',acc:100,pp:20},{es:'Cola Acuática',p:90,t:'water',c:'physical',acc:90,pp:10},
+ {es:'Truco Floral',p:70,t:'grass',c:'physical',acc:100,pp:10},{es:'Hoja Aguda',p:90,t:'grass',c:'physical',acc:100,pp:15},
+ {es:'Garra Dragón',p:80,t:'dragon',c:'physical',acc:100,pp:15},{es:'Enfado',p:120,t:'dragon',c:'physical',acc:100,pp:10},
+ {es:'Pájaro Osado',p:120,t:'flying',c:'physical',acc:100,pp:15},{es:'Acróbata',p:55,t:'flying',c:'physical',acc:100,pp:15},
+ {es:'Carantoña',p:90,t:'fairy',c:'physical',acc:90,pp:10},
+ {es:'Surf',p:90,t:'water',c:'special',acc:100,pp:15,spread:true},{es:'Hidrobomba',p:110,t:'water',c:'special',acc:80,pp:5},
+ {es:'Hidrochorro',p:150,t:'water',c:'special',acc:100,pp:5,hp:true,spread:true},{es:'Rayo Hielo',p:90,t:'ice',c:'special',acc:100,pp:10},
+ {es:'Ventisca',p:110,t:'ice',c:'special',acc:70,pp:5,spread:true},{es:'Rayo',p:90,t:'electric',c:'special',acc:100,pp:15},
+ {es:'Trueno',p:110,t:'electric',c:'special',acc:70,pp:10},{es:'Lanzallamas',p:90,t:'fire',c:'special',acc:100,pp:15},
+ {es:'Llamarada',p:110,t:'fire',c:'special',acc:85,pp:5},{es:'Erupción',p:150,t:'fire',c:'special',acc:100,pp:5,hp:true,spread:true},
+ {es:'Bola Sombra',p:80,t:'ghost',c:'special',acc:100,pp:15},{es:'Foco Resplandor',p:80,t:'steel',c:'special',acc:100,pp:10},
+ {es:'Cañón Resplandor',p:80,t:'steel',c:'special',acc:100,pp:10},{es:'Brillo Mágico',p:80,t:'fairy',c:'special',acc:100,pp:10,spread:true},
+ {es:'Vozarrón',p:90,t:'normal',c:'special',acc:100,pp:10,spread:true},{es:'Hiperrayo',p:150,t:'normal',c:'special',acc:90,pp:5},
+ {es:'Psíquico',p:90,t:'psychic',c:'special',acc:100,pp:10},{es:'Carga Psíquica',p:80,t:'psychic',c:'special',acc:100,pp:10},
+ {es:'Fuerza Psíquica',p:80,t:'psychic',c:'special',acc:100,pp:10},{es:'Energía Bola',p:90,t:'grass',c:'special',acc:100,pp:10},
+ {es:'Gigadrenado',p:75,t:'grass',c:'special',acc:100,pp:10},{es:'Huracán',p:110,t:'flying',c:'special',acc:70,pp:10},
+ {es:'Tajo Aéreo',p:75,t:'flying',c:'special',acc:95,pp:15},{es:'Pulso Dragón',p:85,t:'dragon',c:'special',acc:100,pp:10},
+ {es:'Lodo Bomba',p:90,t:'poison',c:'special',acc:100,pp:10},
+ {es:'Protección',p:0,t:'normal',c:'status',acc:null,pp:10},{es:'Espacio Raro',p:0,t:'psychic',c:'status',acc:null,pp:5},
+ {es:'Viento Afín',p:0,t:'flying',c:'status',acc:null,pp:15},{es:'Encanto',p:0,t:'fairy',c:'status',acc:100,pp:20},
+ {es:'Última Palabra',p:0,t:'dark',c:'status',acc:100,pp:20},{es:'Maquinación',p:0,t:'dark',c:'status',acc:null,pp:20},
+ {es:'Danza Espada',p:0,t:'normal',c:'status',acc:null,pp:20},{es:'Paz Mental',p:0,t:'psychic',c:'status',acc:null,pp:20},
+ {es:'Sustituto',p:0,t:'normal',c:'status',acc:null,pp:10},{es:'Reflejo',p:0,t:'psychic',c:'status',acc:null,pp:20},
+ {es:'Pantalla de Luz',p:0,t:'psychic',c:'status',acc:null,pp:30},{es:'Velo Aurora',p:0,t:'ice',c:'status',acc:null,pp:20},
+ {es:'Día Soleado',p:0,t:'fire',c:'status',acc:null,pp:5},{es:'Danza Lluvia',p:0,t:'water',c:'status',acc:null,pp:5},
+ {es:'Llanto Falso',p:0,t:'dark',c:'status',acc:100,pp:20},{es:'Recuperación',p:0,t:'normal',c:'status',acc:null,pp:5}];
+function catLabel(c){return c==='physical'?'Físico':c==='status'?'Estado':'Especial'}
+const MOVE_BY_ES={};MOVES.forEach(m=>{MOVE_BY_ES[itemNorm(m.es)]=m});
+function moveMeta(nm){return MOVE_BY_ES[itemNorm(nm)]||null}
+function isSpread(n){if(!n)return false;return SPREAD_MOVES.includes(n.toLowerCase().trim())}
+function getKOThreshold(maxD,hp){if(!hp||maxD<=0)return'No KO';if(maxD>=hp)return'OHKO';if(maxD*2>=hp)return'2HKO';if(maxD*3>=hp)return'3HKO';return'No KO'}
+function hitChance(moveAcc,accStage,evaStage){const s=(Number(accStage)||0)-(Number(evaStage)||0);const f=s>=0?(3+s)/3:3/(3-s);const h=(Number(moveAcc)||100)*f;return Math.max(0,Math.min(100,Math.round(h*10)/10))}
+function calculateDamage(att,move,def,cond){cond=cond||{};const power=Number(move.power)||0;if(power<=0)return{min:0,max:0,minPct:0,maxPct:0,eff:1,stab:false,ko:'No KO',spread:false};
+ const physical=(move.category||'physical')==='physical';const atkStat=physical?(att.atk||0):(att.spa||0);const defStat=Math.max(1,physical?(def.def||1):(def.spd||1));
+ let dmg=Math.floor(Math.floor(Math.floor(2*50/5+2)*power*atkStat/defStat/50)+2);
+ const stab=(att.types||[]).includes(move.type);if(stab)dmg=Math.floor(dmg*1.5);
+ const eff=effEN(move.type,def.types||[]);dmg=Math.floor(dmg*eff);
+ const wm=weatherMod(move.type,cond.weather);if(wm!==1)dmg=Math.floor(dmg*wm);
+ const im=itemMod(cond.item);if(im!==1)dmg=Math.floor(dmg*im);
+ if(att.burned&&physical)dmg=Math.floor(dmg*0.5);
+ if(cond.crit)dmg=Math.floor(dmg*1.5);
+ const spread=cond.spread!=null?cond.spread:(cond.doubles&&isSpread(move.name));if(spread)dmg=Math.floor(dmg*0.75);
+ if(cond.screen){const ap=(cond.screen==='reflect'&&physical)||(cond.screen==='light'&&!physical)||(cond.screen==='veil');if(ap)dmg=Math.floor(dmg*(cond.singles?0.5:0.667))}
+ const max=dmg,min=Math.floor(dmg*0.85),hp=def.hp||0;
+ return{min,max,minPct:hp?Math.round(min/hp*1000)/10:0,maxPct:hp?Math.round(max/hp*1000)/10:0,eff,stab,spread,ko:getKOThreshold(max,hp)}}
+function finalStatsForSlot(slot){if(!slot.base||!slot.base.stats)return null;return finalStats(slot.base.stats,slot.ivs,slot.naturaleza)}
+function finalStatsForName(name){const slug=(name||'').toLowerCase().trim().replace(/\s+/g,'-');const c=read('pokeapi_cache_'+slug,null);if(!c||!c.stats)return null;return finalStats(c.stats,{ps:31,atk:31,def:31,spa:31,spd:31,vel:31},'Seria')}
+function bestMoveSlotVs(slot,defTypes,defStats,cond){const att={atk:0,spa:0,types:slotTypesEN(slot)};const f=finalStatsForSlot(slot);if(f){att.atk=f.atk;att.spa=f.spa}let best=null;for(const mv of slotMoves(slot)){const md=moveData(mv);if(!md)continue;const d=calculateDamage(att,md,{...defStats,types:defTypes},cond);if(!best||d.max>best.max)best={move:mv,...d}}return best}
+
+/* ===================== FASE 2.1 — ARQUETIPO / CONOCIMIENTO / % VICTORIA ===================== */
+const OFENSIVOS_CONOCIDOS=['Kingambit','Garchomp','Sneasler','Annihilape','Staraptor','Basculegion','Mega Mawile'];
+function archetipoRival(nombres){
+ const{activas}=detectarDinamicas(nombres);const limpios=nombres.map(n=>(n||'').trim()).filter(Boolean);
+ let tipo='Balance',desc='Equipo equilibrado sin una estrategia central dominante.';
+ if(activas.tr){tipo='Trick Room';desc='Equipo lento que invierte la velocidad con Sala de Truco — tus Pokémon rápidos atacan último.';}
+ else if(activas.lluvia){tipo='Lluvia';desc='Lluvia: sweepers de Agua potenciados y Nado Rápido. Corta el clima cuanto antes.';}
+ else if(activas.sol){tipo='Sol';desc='Sol: abusadores de Fuego y Clorofila. Roca/Agua lo castigan.';}
+ else if(activas.arena){tipo='Arena';desc='Arena: desgaste pasivo y Sand Rush.';}
+ else if(activas.nieve){tipo='Nieve / Velo';desc='Nieve con Velo Aurora — pantallas instantáneas que reducen tu daño.';}
+ else if(activas.prankster){tipo='Bulky Offense / Prankster';desc='Control con prioridad de estado (Encore, pantallas). Espejo Mágico ayuda.';}
+ const ofensivos=limpios.filter(n=>OFENSIVOS_CONOCIDOS.some(p=>n.toLowerCase().includes(p.toLowerCase())));
+ if(tipo==='Balance'&&ofensivos.length>=3){tipo='Hyper Offense';desc='Presión ofensiva pura: varios atacantes fuertes. Necesitas defensa, prioridad o velocidad.';}
+ const tags=Object.keys(activas).map(k=>(DYNAMIC_KEYS[k]&&DYNAMIC_KEYS[k].label)||(k==='pivot'?'Pivot':k));
+ return{tipo,desc,tags};
+}
+function conocimiento(rivals){const byArch={};const pokeFreq={};
+ for(const r of rivals){const names=(r.pokemon||[]).filter(Boolean);if(!names.length)continue;
+  const arch=archetipoRival(r.pokemon).tipo;const a=byArch[arch]||(byArch[arch]={tipo:arch,total:0,v:0,d:0});
+  a.total++;if(r.resultado==='victoria')a.v++;else if(r.resultado==='derrota')a.d++;
+  for(const n of names){const key=n.trim();if(key)pokeFreq[key]=(pokeFreq[key]||0)+1;}}
+ const topPokes=Object.entries(pokeFreq).sort((x,y)=>y[1]-x[1]).slice(0,10).map(([n,c])=>({n,c}));
+ return{byArch:Object.values(byArch).sort((a,b)=>b.total-a.total),topPokes};
+}
+function opinionRival(rival,rivals){const names=(rival.pokemon||[]).filter(Boolean);if(!names.length)return null;
+ const arch=archetipoRival(rival.pokemon);const{activas,lista}=detectarDinamicas(rival.pokemon);
+ const sin=detectarSinergias(activas);const peligro=nivelPeligro(activas,sin);
+ const k=conocimiento(rivals).byArch.find(a=>a.tipo===arch.tipo);
+ let hist='Sin historial previo contra este arquetipo.';
+ if(k&&k.total>0)hist='Contra equipos "'+arch.tipo+'" llevas '+k.v+'V–'+k.d+'D en '+k.total+' combate(s).';
+ const amenazas=lista.filter(d=>d.tipo==='amenaza'||d.tipo==='control').map(d=>d.label);
+ return{arch,peligro,texto:arch.desc+' '+(amenazas.length?'Vigila: '+amenazas.join(', ')+'. ':'')+hist};
+}
+function winPercent(team,nombres,rivals){const llenos=llenosDe(team);const riv=nombres.map(n=>(n||'').trim()).filter(Boolean);
+ if(!llenos.length||!riv.length)return null;let score=50;let myHits=0,theirHits=0;
+ for(const r of riv){const dt=typesEN_ofName(r);for(const s of llenos){const mt=moveTypesEN_ofSlot(s);if(mt.some(m=>effEN(m,dt)>=2))myHits++;}}
+ for(const s of llenos){const st=slotTypesEN(s);for(const r of riv){const rt=typesEN_ofName(r);if(rt.some(t=>effEN(t,st)>=2))theirHits++;}}
+ const denom=Math.max(1,llenos.length*riv.length);score+=(myHits-theirHits)/denom*40;
+ const{activas}=detectarDinamicas(nombres);const sin=detectarSinergias(activas);score-=nivelPeligro(activas,sin)*4;
+ const arch=archetipoRival(nombres).tipo;const k=conocimiento(rivals).byArch.find(a=>a.tipo===arch);
+ if(k&&k.total>=1)score+=(k.v/k.total-0.5)*20;
+ return Math.max(5,Math.min(95,Math.round(score)));
+}
+/* ===================== FASE 2.1 — REGULACIONES ===================== */
+function regsDefault(){return{'M-B':{nombre:'Regulation M-B (jun 2026)',meta:META_DB}}}
+function loadRegs(){const s=read('vgc_regulations',null);if(s&&Object.keys(s).length)return s;return regsDefault()}
+function saveRegs(r){writeLS('vgc_regulations',r)}
+function loadActiveReg(){const id=read('vgc_active_reg','M-B');const regs=loadRegs();return regs[id]?id:Object.keys(regs)[0]}
+function saveActiveReg(id){writeLS('vgc_active_reg',id)}
+function metaDe(regId){const regs=loadRegs();return(regs[regId]&&regs[regId].meta)||META_DB}
+/* ===================== FASE 2.1 — WIKIDEX ===================== */
+function wikidexUrl(name){return'https://www.wikidex.net/wiki/'+encodeURIComponent((name||'').trim().replace(/ /g,'_'))}
+async function wikidexFetch(name){const title=(name||'').trim();if(!title)return null;
+ try{const u='https://www.wikidex.net/api.php?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles='+encodeURIComponent(title);
+  const r=await fetch(u);if(!r.ok)throw 0;const d=await r.json();const pages=d.query&&d.query.pages;if(!pages)throw 0;
+  const first=Object.values(pages)[0];if(!first||first.missing!==undefined||!first.extract)return{error:'no-article',url:wikidexUrl(title)};
+  return{extract:first.extract.slice(0,700),url:wikidexUrl(title)};
+ }catch(e){return{error:'cors',url:wikidexUrl(title)}}}
+function WikiDexLookup({inicial}){const[q,setQ]=useState(inicial||'');const[res,setRes]=useState(null);const[loading,setLoading]=useState(false);
+ const buscar=async()=>{if(!q.trim())return;setLoading(true);setRes(null);const r=await wikidexFetch(q.trim());setLoading(false);setRes(r)};
+ return(<div className="card"><h3>WikiDex — información actualizada</h3><p className="muted small">Consulta artículos de WikiDex (español) sobre Pokémon, habilidades o movimientos. Si el navegador bloquea la API por CORS, usa el enlace directo (siempre funciona).</p>
+  <div className="row"><input value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')buscar()}} placeholder="Pokémon, habilidad, movimiento…" style={{maxWidth:340}}/><button className="primary" onClick={buscar}>Buscar</button>{loading&&<span className="spinner"></span>}</div>
+  {res&&<div style={{marginTop:12}}>{res.extract?<div className="notice ok small">{res.extract}…</div>:<div className="notice warn small">No se pudo cargar el extracto dentro de la app (posible bloqueo CORS de WikiDex). Abre el enlace directo.</div>}<a className="wd-link" href={res.url} target="_blank" rel="noopener">Abrir en WikiDex ↗</a></div>}
+ </div>)}
+
+/* ===================== CEREBRO — MOTOR DE RAZONAMIENTO ===================== */
+const MON_PROFILE={
+ 'Pelipper':{role:'Setter de Lluvia',sets:['lluvia'],tags:['clima','pivot']},
+ 'Politoed':{role:'Setter de Lluvia',sets:['lluvia'],tags:['clima']},
+ 'Basculegion':{role:'Sweeper de Lluvia',abuses:['lluvia'],tags:['wincon','frágil','prioridad']},
+ 'Swampert Mega':{role:'Sweeper de Lluvia',abuses:['lluvia'],tags:['wincon','bulky']},
+ 'Torkoal':{role:'Setter de Sol',sets:['sol'],tags:['clima','lento']},
+ 'Charizard':{role:'Setter/Abusador de Sol',sets:['sol'],abuses:['sol'],tags:['clima','wincon','volador']},
+ 'Scovillain':{role:'Abusador de Sol (Clorofila)',abuses:['sol'],tags:['clorofila','rápido']},
+ 'Tyranitar':{role:'Setter de Arena',sets:['arena'],tags:['clima','roca']},
+ 'Hippowdon':{role:'Setter de Arena',sets:['arena'],tags:['clima','bulky']},
+ 'Ninetales':{role:'Setter de Nieve (Alola)',sets:['nieve'],tags:['clima','velo','screens']},
+ 'Farigiraf':{role:'Setter TR',sets:['tr'],tags:['speedcontrol','antiprioridad']},
+ 'Hatterene':{role:'Setter TR / Anti-Prankster',sets:['tr'],tags:['speedcontrol','espejo','wincon']},
+ 'Reuniclus':{role:'Setter / Sweeper TR',sets:['tr'],abuses:['tr'],tags:['wincon','bulky']},
+ 'Cofagrigus':{role:'Setter TR',sets:['tr'],tags:['speedcontrol']},
+ 'Whimsicott':{role:'Soporte Prankster',tags:['prankster','encore','screens','pivot']},
+ 'Grimmsnarl':{role:'Soporte Prankster',tags:['prankster','screens']},
+ 'Sableye':{role:'Soporte Prankster',tags:['prankster']},
+ 'Sinistcha':{role:'Redirección',tags:['redirect','tr-support','bulky']},
+ 'Oranguru':{role:'Redirección',tags:['redirect','tr-support']},
+ 'Gengar':{role:'Canto Mortal',tags:['cm','frágil','rápido']},
+ 'Kingambit':{role:'Sweeper Defiant',abuses:['tr'],tags:['wincon','defiant','prioridad','lento']},
+ 'Annihilape':{role:'Sweeper Defiant',tags:['wincon','defiant','setup']},
+ 'Staraptor':{role:'Atacante/Pivot Intimidate',tags:['intimidate','pivot','frágil','volador','defiant']},
+ 'Incineroar':{role:'Soporte/Pivot Intimidate',tags:['intimidate','pivot','fakeout']},
+ 'Garchomp':{role:'Atacante mixto',tags:['wincon','rápido','tierra']},
+ 'Sneasler':{role:'Sweeper rápido',tags:['wincon','rápido','prioridad','frágil']},
+ 'Zoroark':{role:'Ilusión',tags:['ilusión','frágil','rápido']},
+ 'Heliolisk':{role:'Pivot / Anti-Lluvia',tags:['pivot','antilluvia','rápido']},
+ 'Archaludon':{role:'Tank especial / Wallbreaker',tags:['bulky','wincon']},
+ 'Mega Mawile':{role:'Wallbreaker físico',tags:['wincon','prioridad','lento']},
+};
+function perfilDe(nombre){if(!nombre)return null;const low=nombre.toLowerCase().trim();if(MON_PROFILE[nombre])return MON_PROFILE[nombre];for(const k of Object.keys(MON_PROFILE))if(low.includes(k.toLowerCase())||k.toLowerCase().includes(low))return MON_PROFILE[k];return null}
+function cerebroLeer(nombres){const limpios=nombres.map(n=>(n||'').trim()).filter(Boolean);if(!limpios.length)return null;
+ const perfiles=limpios.map(n=>({nombre:n,p:perfilDe(n)}));
+ const{activas,lista}=detectarDinamicas(nombres);const sinergias=detectarSinergias(activas);const peligro=nivelPeligro(activas,sinergias);const arch=archetipoRival(nombres);
+ const cadenas=[];const tieneSet=c=>perfiles.find(x=>x.p&&x.p.sets&&x.p.sets.includes(c));const tieneAbuse=c=>perfiles.filter(x=>x.p&&x.p.abuses&&x.p.abuses.includes(c));
+ [['lluvia','Lluvia'],['sol','Sol'],['arena','Arena'],['nieve','Nieve'],['tr','Trick Room']].forEach(([k,lbl])=>{const setter=tieneSet(k);const abusers=tieneAbuse(k);
+  if(setter&&abusers.length)cadenas.push({titulo:lbl+' core',texto:setter.nombre+' activa '+lbl+' → '+abusers.map(a=>a.nombre).join(', ')+' se potencia(n). Su win con es '+abusers.map(a=>a.nombre).join('/')+' bajo '+lbl+'.'});
+  else if(setter&&k!=='tr')cadenas.push({titulo:lbl,texto:setter.nombre+' puede activar '+lbl+', pero no veo un abusador claro — quizá lo oculta o es soporte de pantallas.'});});
+ const prankster=perfiles.find(x=>x.p&&x.p.tags&&x.p.tags.includes('prankster'));
+ const wincons=perfiles.filter(x=>x.p&&x.p.tags&&x.p.tags.includes('wincon'));
+ if(prankster&&wincons.length)cadenas.push({titulo:'Control + setup',texto:prankster.nombre+' (Prankster) usa Encore/pantallas con prioridad para abrir hueco a '+wincons.map(w=>w.nombre).join('/')+'.'});
+ const redirect=perfiles.find(x=>x.p&&x.p.tags&&x.p.tags.includes('redirect'));
+ if(redirect&&wincons.length)cadenas.push({titulo:'Redirección + sweeper',texto:redirect.nombre+' redirige los ataques para proteger a '+wincons.map(w=>w.nombre).join('/')+' mientras configura.'});
+ const pivots=perfiles.filter(x=>x.p&&x.p.tags&&(x.p.tags.includes('pivot')||x.p.tags.includes('intimidate')));
+ if(pivots.length>=2)cadenas.push({titulo:'Cadena de pivots',texto:pivots.map(p=>p.nombre).join(' ↔ ')+': entran y salen bajando tu Ataque y manteniendo el momentum.'});
+ const defiant=perfiles.find(x=>x.p&&x.p.tags&&x.p.tags.includes('defiant'));
+ if(defiant)cadenas.push({titulo:'Trampa de Intimidación',texto:defiant.nombre+' tiene Defiant/Competitivo: si bajas su Ataque (Intimidación/Sorpresa) le subes el stat. No lo provoques.'});
+ const zoro=perfiles.find(x=>x.p&&x.p.tags&&x.p.tags.includes('ilusión'));
+ if(zoro)cadenas.push({titulo:'Ilusión',texto:'Zoroark presente: en el preview suele aparecer disfrazado como el ÚLTIMO Pokémon de la lista rival. No recibe daño de clima si su tipo real es inmune — úsalo para destaparlo.'});
+ let winCon=wincons.map(w=>w.nombre);if(!winCon.length){const ofs=perfiles.filter(x=>x.p&&x.p.tags&&x.p.tags.includes('rápido'));winCon=ofs.map(o=>o.nombre);}
+ const claveLead=tieneSet('lluvia')||tieneSet('sol')||tieneSet('arena')||tieneSet('nieve')||tieneSet('tr');
+ const soporteLead=perfiles.find(x=>x.p&&x.p.tags&&(x.p.tags.includes('fakeout')||x.p.tags.includes('prankster')||x.p.tags.includes('redirect')||x.p.tags.includes('intimidate')));
+ const lead=[claveLead&&claveLead.nombre,soporteLead&&soporteLead.nombre].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
+ const reads=[];
+ if(activas.lluvia)reads.push('Si no cortas la Lluvia en 1-2 turnos, sus sweepers de Agua te barren. Esperan tu cambio — pueden doblar al switch.');
+ if(activas.sol)reads.push('Bajo Sol sus Clorofila duplican Velocidad y el Fuego pega un 50% más. Presiona con Roca/Agua o niega el Sol.');
+ if(activas.tr)reads.push('Abren TR turno 1; tus Pokémon rápidos pasan a ser los más lentos. Protege turno 1 o presiona/tumba al setter.');
+ if(defiant)reads.push('Si llevas Intimidación, esperan que entres para castigarte con '+defiant.nombre+'. Valora dejarlo en banca.');
+ if(prankster)reads.push(prankster.nombre+' suele abrir con Encore/pantalla con prioridad; tu primer movimiento puede quedar bloqueado.');
+ if(zoro)reads.push('Pueden sacrificar tempo para sostener la ilusión y pillarte un ataque al objetivo equivocado.');
+ if(!reads.length)reads.push('Equipo sin un eje claro: juega sólido, no regales 2HKOs y conserva tu propia condición de victoria.');
+ return{arch,mode:arch.tipo,peligro,cadenas,winCon,lead,reads,dinamicas:lista,sinergias};}
+function cerebroPlanPropio(lectura,team,nombres){if(!lectura)return null;const targets=targetTurno1(nombres);const{activas}=detectarDinamicas(nombres);const pasos=[];
+ lectura.dinamicas.forEach(d=>{const cob=coberturaDinamica(d.key,team);pasos.push({clave:d.label,estado:cob.estado,texto:cob.detalle});});
+ const plan=[];
+ if(lectura.winCon.length)plan.push('Neutraliza su condición de victoria ('+lectura.winCon.join('/')+') antes de que escale.');
+ if(activas.lluvia)plan.push('Corta o ignora la Lluvia: Heliolisk (Piel Seca) o presión Eléctrica.');
+ if(activas.sol)plan.push('Niega el Sol o castígalo con Roca/Agua; no entres con Piel Seca bajo su Sol.');
+ if(activas.tr)plan.push('Sobreescribe su Trick Room con el tuyo (Hatterene/Farigiraf) o protege el primer turno.');
+ if(activas.defiant)plan.push('No uses Intimidación; rompe a Kingambit/Annihilape con Lucha/Hada/Fuego.');
+ if(activas.prankster)plan.push('Hatterene (Espejo Mágico) anula sus status con prioridad.');
+ if(activas.redireccion)plan.push('Usa moves de área (Surf/Chispazo) para ignorar la redirección.');
+ if(!plan.length)plan.push('Aplica presión constante y conserva tu condición de victoria.');
+ return{targets,pasos,plan};}
+function cerebroDiseno(rivals,team){const kn=conocimiento(rivals);const recs=[];
+ kn.byArch.forEach(a=>{if(a.total>=1){const wr=a.v/a.total;if(wr<0.5)recs.push({tipo:'debilidad',texto:'Flojeas contra "'+a.tipo+'" ('+a.v+'V–'+a.d+'D en '+a.total+'). Diseña una respuesta dedicada a ese arquetipo.'});else if(a.total>=2)recs.push({tipo:'fortaleza',texto:'Dominas "'+a.tipo+'" ('+a.v+'V–'+a.d+'D). Conserva las piezas que lo cubren.'});}});
+ if(kn.topPokes.length)recs.push({tipo:'meta',texto:'Tu meta local gira en torno a: '+kn.topPokes.slice(0,5).map(p=>p.n+' ×'+p.c).join(', ')+'. Prepara tech específica contra ellos.'});
+ const weak=teamWeaknesses(team);for(const t of TYPES_EN){if(weak[t]&&weak[t].count>=3)recs.push({tipo:'hueco',texto:'Tu equipo es débil ×'+weak[t].count+' a tipo '+tEnEs(t)+'. Añade un Pokémon que lo resista o sea inmune.'});}
+ const cov=teamCoverage(team);for(const t of TYPES_EN){if(cov[t]&&cov[t].count===0)recs.push({tipo:'cobertura',texto:'No golpeas superefectivo a tipo '+tEnEs(t)+'. Considera un move/Pokémon que lo cubra.'});}
+ if(rivals.length===0)recs.unshift({tipo:'meta',texto:'Aún no has registrado rivales. Guarda combates en la pestaña Rivales y el cerebro aprenderá tu meta local para afinar estos diseños.'});
+ if(!recs.length)recs.push({tipo:'ok',texto:'Sin huecos evidentes en tu equipo activo. Buen punto de partida.'});
+ return{recs,kn};}
+function construirPromptIA(nombres,team,rivals,rivalSets){
+ const riv=nombres.map(n=>(n||'').trim()).filter(Boolean);
+ const lectura=cerebroLeer(nombres);const arch=archetipoRival(nombres);
+ const k=conocimiento(rivals).byArch.find(a=>a.tipo===arch.tipo);
+ const hist=k&&k.total?(k.v+'V-'+k.d+'D en '+k.total+' combate(s)'):'sin historial previo';
+ const setLin=s=>'- '+s.nombre+' @ '+(s.objeto||'sin objeto')+' | '+(s.habilidad||'?')+' | Nat. '+(s.naturaleza||'?')+' | '+(s.moves||[]).filter(Boolean).join(', ');
+ const mis=llenosDe(team).map(setLin).join('\n')||'(equipo vacío)';
+ const cad=lectura&&lectura.cadenas.length?lectura.cadenas.map(c=>'- '+c.titulo+': '+c.texto).join('\n'):'(ninguna)';
+ const win=lectura&&lectura.winCon.length?lectura.winCon.join(', '):'(por determinar)';
+ return['Eres un jugador profesional de VGC (Pokémon dobles competitivo) y juez de cálculos, con dominio ABSOLUTO de la matemática del juego: fórmula de daño a Nv50 y rango 85-100%, STAB ×1.5, tabla de tipos completa con inmunidades, modificadores de objeto (Vidasfera ×1.3, Banda/Gafas ×1.5, bayas, refuerzos de tipo ×1.2), clima, pantallas (Reflejo/Pantalla de Luz/Velo Aurora), spread ×0.75, quemadura ×0.5, crítico ×1.5, prioridad, control de velocidad (Viento Afín/Tailwind, Sala de Truco/Trick Room) y carreras de velocidad, e interacciones de habilidad clave (Contrary, Defiant/Competitivo, Intimidación, redirección tipo Polvo Rabia, Espejo Mágico, Piel Seca, Pararrayos, Levitación, Cola Armadura/anti-prioridad) y Teracristalización.',
+  'Formato: Regulation M-B / Pokémon Champions (junio 2026). Si tienes internet, contrasta con el USO y tendencias ACTUALES del formato.',
+  'Razona con números cuando importe (rangos de daño, OHKO/2HKO, quién va primero) pero entrega una respuesta CONCRETA y BREVE. La heurística de mi app puede equivocarse: confía en tu propio análisis.','',
+  'EQUIPO RIVAL (nombres): '+riv.join(', '),
+  (rivalSets&&rivalSets.trim())?('SETS DEL RIVAL (aportados por el usuario):\n'+rivalSets.trim()):'',
+  'Arquetipo que adivinó mi app: '+arch.tipo+'. Posible win-con según mi app: '+win+'.',
+  'Conexiones heurísticas de mi app:\n'+cad,'',
+  'MI EQUIPO ACTIVO (sets completos):',mis,
+  'Mi historial contra arquetipos "'+arch.tipo+'": '+hist+'.','',
+  'Dame una lectura estratégica con base matemática:',
+  '1) Qué intenta hacer el rival y su plan turno a turno (clima/velocidad/setup).',
+  '2) Su mayor amenaza y cómo neutralizarla, con el cálculo o umbral relevante.',
+  '3) Qué 4 Pokémon míos llevar y cuáles dejar, y por qué.',
+  '4) Lead recomendado y objetivo del turno 1.',
+  '5) 2-3 reglas críticas (incluye trampas de habilidad y posibles Tera).'].filter(x=>x!=='').join('\n');
+}
+function Sprite({name,size}){const[src,setSrc]=useState(null);
+ useEffect(()=>{let on=true;const nm=(name||'').trim();if(!nm){setSrc(null);return}
+  const slug=nm.toLowerCase().replace(/\s+/g,'-');const c=read('pokeapi_cache_'+slug,null);
+  if(c&&(c.sprite||c.spritePixel)){setSrc(c.sprite||c.spritePixel);return}
+  fetchPokemon(nm).then(d=>{if(on)setSrc((d&&(d.sprite||d.spritePixel))||null)}).catch(()=>{});
+  return()=>{on=false}},[name]);
+ const s=size||52;
+ return src?<img className="sprite" src={src} alt={name} style={{width:s,height:s}}/>:<div className="sprite sprite-empty" style={{width:s,height:s}}>?</div>;}
+function PokeCard({nombre,detalle}){return(<div className="poke-card"><Sprite name={nombre}/><div className="pc-body"><div className="pc-name">{nombre}</div>{detalle?<div className="pc-moves">{detalle}</div>:null}</div></div>);}
+function TeamRow({title,mons}){if(!mons||!mons.length)return null;return(<div className="card"><h3 style={{marginBottom:8}}>{title}</h3><div className="poke-row">{mons.map((m,i)=><PokeCard key={i} nombre={m.nombre} detalle={m.detalle}/>)}</div></div>);}
+function counterIdeal(nombres,rivals){
+ const riv=nombres.map(n=>(n||'').trim()).filter(Boolean);if(!riv.length)return null;
+ const tt=riv.map(n=>typesEN_ofName(n));const score={};
+ for(const atk of TYPES_EN){let c=0;for(const t of tt)if(effEN(atk,t)>=2)c++;score[atk]=c;}
+ const bestAtk=Object.entries(score).filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).map(x=>({tipo:tEnEs(x[0]),en:x[0],n:x[1]}));
+ const{activas}=detectarDinamicas(nombres);const arch=archetipoRival(nombres);
+ let modo='Presión por tipos',plan='Explota sus debilidades de tipo y conserva tu propia condición de victoria.';
+ if(activas.tr){modo='Anti-Trick Room';plan='Lleva tu propio TR para sobreescribir, o Taunt rápido + presión; no dependas solo de velocidad.';}
+ else if(activas.lluvia){modo='Anti-Lluvia';plan='Corta el clima (otro clima, Heliolisk/Piel Seca) y golpea con Eléctrico/Planta a sus Aguas.';}
+ else if(activas.sol){modo='Anti-Sol';plan='Niega el Sol y castiga con Roca/Agua; evita Pokémon que sufran el Sol.';}
+ else if(activas.prankster){modo='Anti-Prankster';plan='Espejo Mágico (Hatterene) + presión; ignora Encore/pantallas.';}
+ else if(arch.tipo==='Hyper Offense'){modo='Defensivo + prioridad';plan='Intimidación, bulk y prioridad para sobrevivir y revirar.';}
+ const pool=metaDe(loadActiveReg());const sugeridos=[];const vistos={};
+ for(const p of pool){const pt=typesEN_ofName(p.nombre);if(!pt.length)continue;
+  if(pt.some(t=>bestAtk.some(b=>b.en===t))&&!vistos[p.nombre]){vistos[p.nombre]=1;sugeridos.push({nombre:p.nombre,por:'STAB '+pt.map(tEnEs).join('/')+' castiga a este rival ('+p.tier+')'});}
+  if(sugeridos.length>=6)break;}
+ return{bestAtk:bestAtk.slice(0,6),modo,plan,sugeridos,arch};
+}
+function construirPromptCounter(nombres,team,rivals,rivalSets){
+ const riv=nombres.map(n=>(n||'').trim()).filter(Boolean);
+ return['Eres un jugador profesional de VGC y constructor de equipos, con dominio ABSOLUTO de la matemática del juego (daño a Nv50, tipos con inmunidades, objetos, clima, pantallas, prioridad, carreras de velocidad, habilidades clave y Teracristalización). Formato: Regulation M-B / Pokémon Champions (junio 2026); si tienes internet, usa el meta ACTUAL.','',
+  'EQUIPO RIVAL: '+riv.join(', '),
+  (rivalSets&&rivalSets.trim())?('SETS DEL RIVAL:\n'+rivalSets.trim()):'','',
+  'Diséñame un EQUIPO COMPLETO de 6 Pokémon que haga COUNTER a este rival: explota sus debilidades de tipo, neutraliza su condición de victoria y su control de velocidad/clima, y cubre tus propios huecos.',
+  'Para CADA uno indica: Pokémon, objeto, habilidad, naturaleza y 4 movimientos, más una línea de por qué entra.',
+  'Cierra con: el modo de juego del equipo (clima/Trick Room/Tailwind/balance), el lead recomendado y 2 reglas críticas.'].filter(x=>x!=='').join('\n');
+}
+async function llamarIA(prompt,apiKey){
+ const base={model:'claude-sonnet-4-6',max_tokens:1800};
+ const H={'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+ async function call(withSearch){let messages=[{role:'user',content:prompt}];
+  for(let i=0;i<3;i++){const body=Object.assign({},base,{messages:messages},withSearch?{tools:[{type:'web_search_20260209',name:'web_search'}]}:{});
+   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:H,body:JSON.stringify(body)});
+   const d=await r.json();if(d.error)throw new Error(d.error.message||'Error de la API');
+   messages.push({role:'assistant',content:d.content});
+   if(d.stop_reason!=='pause_turn')return (d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n\n').trim();}
+  return (messages[messages.length-1].content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n\n').trim();}
+ try{return await call(true)}catch(e){if(String(e&&e.message||'').match(/tool|web_search|model|beta/i))return await call(false);throw e}}
+function Cerebro({team,rivals,setRivals,pokeList}){
+ const[sub,setSub]=useState('lectura');const[nombres,setNombres]=useState(['','','','','','']);const[sel,setSel]=useState('');
+ const[iaResp,setIaResp]=useState('');const[copiado,setCopiado]=useState(false);const[rivalSets,setRivalSets]=useState('');const[copiadoC,setCopiadoC]=useState(false);
+ const[apiKey,setApiKey]=useState(()=>{try{return localStorage.getItem('anthropic_api_key')||''}catch(e){return ''}});const[iaLoading,setIaLoading]=useState(false);const[iaErr,setIaErr]=useState('');
+ const setN=(i,v)=>{const a=[...nombres];a[i]=v;setNombres(a);setSel('')};
+ const cargar=id=>{setSel(id);const r=rivals.find(x=>x.id===id);if(r){setNombres([...r.pokemon,'','','','','',''].slice(0,6));setIaResp(r.lecturaIA||'');setRivalSets(r.rivalSets||'')}};
+ const hay=nombres.some(n=>n.trim());const lectura=hay?cerebroLeer(nombres):null;const plan=lectura?cerebroPlanPropio(lectura,team,nombres):null;const dis=cerebroDiseno(rivals,team);
+ const promptIA=hay?construirPromptIA(nombres,team,rivals,rivalSets):'';
+ const promptCounter=hay?construirPromptCounter(nombres,team,rivals,rivalSets):'';
+ const copiarCounter=async()=>{try{await navigator.clipboard.writeText(promptCounter)}catch(e){const ta=document.getElementById('counter-prompt');if(ta){ta.focus();ta.select();try{document.execCommand('copy')}catch(_){}}}setCopiadoC(true);setTimeout(()=>setCopiadoC(false),1500)};
+ const copiarIA=async()=>{try{await navigator.clipboard.writeText(promptIA)}catch(e){const ta=document.getElementById('ia-prompt');if(ta){ta.focus();ta.select();try{document.execCommand('copy')}catch(_){}}}setCopiado(true);setTimeout(()=>setCopiado(false),1500)};
+ const guardarIA=()=>{if(!sel){alert('Carga un rival guardado (arriba) para guardar la lectura en él.');return}setRivals(rivals.map(r=>r.id===sel?{...r,lecturaIA:iaResp,rivalSets:rivalSets}:r));alert('Lectura de IA guardada en el rival.')};
+ const guardarKey=v=>{setApiKey(v);try{localStorage.setItem('anthropic_api_key',v)}catch(e){}};
+ const analizarIA=async()=>{if(!apiKey.trim()){setIaErr('Pega tu API key de Anthropic arriba (empieza por sk-ant-).');return}setIaErr('');setIaLoading(true);setIaResp('');try{const t=await llamarIA(promptIA,apiKey.trim());setIaResp(t||'(la IA no devolvió texto)')}catch(e){setIaErr('Error: '+((e&&e.message)||e))}setIaLoading(false)};
+ const misMons=llenosDe(team).map(s=>({nombre:s.nombre,detalle:'@ '+(s.objeto||'sin objeto')+(((s.moves||[]).filter(Boolean).length)?(' · '+s.moves.filter(Boolean).join(', ')):'')}));
+ const rivalLineas=(rivalSets||'').split('\n').map(l=>l.trim()).filter(Boolean);
+ const rivMons=nombres.map(n=>(n||'').trim()).filter(Boolean).map(n=>{const ln=rivalLineas.find(l=>l.toLowerCase().includes(n.toLowerCase()));let det='';if(ln){det=ln.slice(ln.toLowerCase().indexOf(n.toLowerCase())+n.length).replace(/^\s*(con|@|:|,|-)\s*/i,'').trim()}return{nombre:n,detalle:det}});
+ const entradaRival=(<>
+  <div className="card"><div className="spread"><h3 style={{margin:0}}>Equipo rival</h3>{rivals.length>0&&<Field label="Cargar rival guardado"><select value={sel} onChange={e=>cargar(e.target.value)} style={{minWidth:200}}><option value="">— Manual —</option>{rivals.map((r,i)=><option key={r.id} value={r.id}>{(r.apodo&&r.apodo.trim())||('Rival #'+(r.n||i+1))}</option>)}</select></Field>}</div>
+   <div className="fields" style={{marginTop:10}}>{nombres.map((n,i)=><div className="half" key={i}><Autocomplete value={n} onChange={v=>setN(i,v)} onPick={v=>setN(i,displayName(v))} placeholder={'Rival '+(i+1)} pokeList={pokeList}/></div>)}</div>
+   <div style={{marginTop:10}}><Field label="Sets del rival (opcional) — objeto y movimientos por línea"><textarea value={rivalSets} onChange={e=>setRivalSets(e.target.value)} placeholder={'Basculegion con Agua Mística, Protección, Acua Jet, Última Baza y Salpicar Agua\nGarchomp con Vidasfera, Terremoto, Garra Dragón, Avalancha y Protección'} style={{minHeight:84}}/></Field>
+    <p className="muted small" style={{marginTop:4}}>Pon el nombre arriba (para sprite y detección) y, si quieres, pega aquí el set completo: aparece bajo cada sprite y se envía a la IA.</p></div></div>
+  <TeamRow title={'Tu equipo · '+team.nombre} mons={misMons}/>
+  {hay&&<TeamRow title="Equipo rival" mons={rivMons}/>}
+ </>);
+ return(<div>
+  <div className="card"><div><h2 style={{margin:0}}>Rotom-Calculadora</h2><p className="muted small"><strong>Lectura del rival</strong>: análisis automático gratis (qué ve, win-con, plan). · <strong>Profundizar con IA</strong>: Claude real con tu API key. · <strong>Counter ideal</strong>: equipo anti-rival. · <strong>Diseño asistido</strong>: mejoras a tu propio equipo.</p></div>
+   <div className="subtabs" style={{marginTop:12}}><button className={sub==='lectura'?'active':''} onClick={()=>setSub('lectura')}>Lectura del rival</button><button className={sub==='ia'?'active':''} onClick={()=>setSub('ia')}>Profundizar con IA<span className="soon">SOON!</span></button><button className={sub==='counter'?'active':''} onClick={()=>setSub('counter')}>Counter ideal</button><button className={sub==='diseño'?'active':''} onClick={()=>setSub('diseño')}>Diseño asistido</button></div></div>
+  {(sub==='lectura'||sub==='ia'||sub==='counter')&&entradaRival}
+  {(sub==='lectura'||sub==='ia'||sub==='counter')&&!hay&&<div className="empty">Introduce o carga un equipo rival.</div>}
+  {sub==='lectura'&&lectura&&<>
+   <div className="card"><div className="spread"><h3 style={{margin:0}}>Lectura: {lectura.mode}</h3><span>Peligro: <Stars n={lectura.peligro}/></span></div>
+    <p className="small" style={{marginTop:6}}>{lectura.arch.desc}</p>
+    {lectura.winCon.length>0&&<div className="notice bad"><strong>Condición de victoria rival:</strong> {lectura.winCon.join(', ')} — la pieza que debes neutralizar.</div>}
+    {lectura.lead.length>0&&<div className="notice warn"><strong>Lead probable:</strong> {lectura.lead.join(' + ')}</div>}</div>
+   {lectura.cadenas.length>0&&<div className="card"><h3>Cadenas de razonamiento</h3>{lectura.cadenas.map((c,i)=><div className="notice warn" key={i}><strong>{c.titulo}.</strong> {c.texto}</div>)}</div>}
+   <div className="card"><h3>Lecturas de juego</h3>{lectura.reads.map((r,i)=><div className="notice" key={i}>• {r}</div>)}</div>
+   {plan&&<div className="card"><h3>Tu plan de juego</h3>
+    {plan.plan.map((p,i)=><div className="notice ok" key={i}>✅ {p}</div>)}
+    {plan.targets.length>0&&<div style={{marginTop:8}}><strong className="small">Orden de objetivos: </strong>{plan.targets.map((t,i)=><span className="pill" key={i}>{i+1}. {t.nombre}</span>)}</div>}
+    {plan.pasos.length>0&&<div style={{marginTop:10}}>{plan.pasos.map((p,i)=><div key={i} className="knowledge-row"><Estado estado={p.estado} label={p.clave}/><span className="muted small" style={{maxWidth:'62%',textAlign:'right'}}>{p.texto}</span></div>)}</div>}</div>}
+  </>}
+  {sub==='ia'&&hay&&<>
+   <div className="card"><h3>Profundizar con IA real</h3>
+    <p className="muted small">La "Lectura del rival" ya te da el análisis automático gratis. Aquí, con tu propia API key de Anthropic, Claude (Sonnet) lee el matchup, consulta el meta actual en la web y te responde directamente — sin copiar ni pegar. Cuesta ~céntimos por consulta.</p>
+    <Field label="Tu API key de Anthropic (se guarda solo en este dispositivo)"><input type="password" value={apiKey} onChange={e=>guardarKey(e.target.value)} placeholder="sk-ant-..."/></Field>
+    <div className="row" style={{marginTop:10}}><button className="primary" disabled={iaLoading} onClick={analizarIA}>{iaLoading?'Analizando…':'Analizar con IA real'}</button>{iaLoading&&<span className="spinner"></span>}{!apiKey.trim()&&<span className="muted small">¿Sin key? Créala gratis en console.anthropic.com</span>}</div>
+    {iaErr&&<div className="notice bad small" style={{marginTop:8}}>{iaErr}</div>}</div>
+   {(iaResp||iaLoading)&&<div className="card"><div className="spread"><h3 style={{margin:0}}>Respuesta de la IA</h3>{sel&&iaResp&&<button onClick={guardarIA}>Guardar en el rival</button>}</div>
+    {iaLoading?<p className="muted small">Consultando a Claude (puede tardar unos segundos si busca en la web)…</p>:<div style={{whiteSpace:'pre-wrap',fontSize:'.9rem',lineHeight:1.55,marginTop:6}}>{iaResp}</div>}</div>}
+  </>}
+  {sub==='counter'&&hay&&(()=>{const c=counterIdeal(nombres,rivals);return(<>
+   <div className="card"><div className="spread"><h3 style={{margin:0}}>Counter ideal — modo: {c.modo}</h3><span className="arch-badge">{c.arch.tipo}</span></div>
+    <p className="small" style={{marginTop:6}}>{c.plan}</p>
+    {c.bestAtk.length>0?<div style={{marginTop:8}}><strong className="small">Tipos que más castigan a este rival: </strong>{c.bestAtk.map((b,i)=><span className="pill" key={i}>{b.tipo} ×{b.n}</span>)}</div>:<p className="muted small">Sin debilidades de tipo compartidas claras — gánale por estrategia/velocidad.</p>}</div>
+   {c.sugeridos.length>0&&<TeamRow title="Piezas sugeridas (del meta actual)" mons={c.sugeridos.map(s=>({nombre:s.nombre,detalle:s.por}))}/>}
+   <div className="card"><div className="spread"><h3 style={{margin:0}}>Equipo counter con IA</h3><button className="primary" onClick={copiarCounter}>{copiadoC?'¡Copiado!':'Copiar prompt'}</button></div>
+    <p className="muted small">Pega este prompt en cualquier IA con web (gratis) para que te diseñe un equipo counter completo de 6 con sets.</p>
+    <textarea id="counter-prompt" readOnly value={promptCounter} style={{minHeight:200,marginTop:6,fontFamily:'monospace',fontSize:'.78rem'}}/></div>
+  </>)})()}
+  {sub==='diseño'&&<div className="card"><h3>Diseño asistido por el cerebro</h3><p className="muted small">Recomendaciones a partir de los rivales registrados y tu equipo activo ({team.nombre}).</p>
+   {dis.recs.map((r,i)=><div className={'notice '+(r.tipo==='debilidad'||r.tipo==='hueco'?'bad':r.tipo==='fortaleza'||r.tipo==='ok'?'ok':'warn')} key={i}>{r.texto}</div>)}</div>}
+ </div>)}
+
+/* ===================== UI HELPERS ===================== */
+function Estado({estado,label}){const icon=estado==='ok'?'✅':estado==='warn'?'⚠️':'❌';return <span className={'badge '+estado}>{icon} {label}</span>}
+function Expandable({title,right,children,open}){return(<details className="expandable" open={open}><summary><span style={{display:'flex',alignItems:'center',gap:8}}><span className="chev">▶</span><strong>{title}</strong></span><span>{right}</span></summary><div className="body">{children}</div></details>)}
+function Stars({n}){return <span className="stars" title={n+'/5'}>{'★'.repeat(n)}{'☆'.repeat(5-n)}</span>}
+function Field({label,children}){return(<div><label>{label}</label>{children}</div>)}
+function SourceDot({source}){const cls=source==='pokeapi'?'src-pokeapi':source==='champions'?'src-champions':'src-manual';const t=source==='pokeapi'?'Datos de PokeAPI':source==='champions'?'Datos de Champions DB':'Datos manuales (sin verificar)';return <span className={'src-dot '+cls} title={t}></span>}
+function Autocomplete({value,onChange,onPick,placeholder,pokeList}){const[open,setOpen]=useState(false);
+ const q=(value||'').toLowerCase().replace(/\s+/g,'-');
+ const sugg=(value&&value.length>=2&&pokeList&&pokeList.length)?pokeList.filter(n=>n.includes(q)).slice(0,8):[];
+ return(<div className="ac-wrap">
+  <input value={value} placeholder={placeholder} onChange={e=>{onChange(e.target.value);setOpen(true)}} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),150)}/>
+  {open&&sugg.length>0&&<div className="ac-list">{sugg.map(s=><div className="ac-item" key={s} onMouseDown={()=>{onPick(s);setOpen(false)}}><span>{displayName(s)}</span><span className="muted small">{s}</span></div>)}</div>}
+ </div>)}
+function ItemAutocomplete({value,onChange,onPick}){const[open,setOpen]=useState(false);
+ const q=itemNorm(value);
+ const sugg=(value&&value.length>=1)?VGC_ITEMS.filter(it=>itemNorm(it.es).includes(q)||it.slug.includes(q)).slice(0,8):[];
+ return(<div className="ac-wrap">
+  <input value={value} placeholder="Objeto" onChange={e=>{onChange(e.target.value);setOpen(true)}} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),150)}/>
+  {open&&sugg.length>0&&<div className="ac-list">{sugg.map(it=><div className="ac-item" key={it.slug} onMouseDown={()=>{onPick(it.es);setOpen(false)}}><span style={{display:'flex',alignItems:'center',gap:6}}><img src={itemSpriteUrl(it.slug)} alt="" width="22" height="22" style={{imageRendering:'pixelated'}} onError={e=>{e.target.style.visibility='hidden'}}/>{it.es}</span><span className="muted small">{it.slug}</span></div>)}</div>}
+ </div>)}
+function TypeGrid({data}){return(<div className="type-grid">{TYPES_EN.map(t=>{const d=data[t];return(<div key={t} className={'type-cell '+d.level}><span>{tEnEs(t)}</span><b>{d.count}</b></div>)})}</div>)}
+
+/* ===================== MIS EQUIPOS ===================== */
+function ivClase(v){if(v>=28)return'iv-green';if(v===0)return'iv-red';return'iv-yellow'}
+function SlotEditor({slot,index,onChange,pokeList}){
+ const[loading,setLoading]=useState(false);const[apiError,setApiError]=useState(false);
+ const total=STATS.reduce((a,s)=>a+(slot.ivs[s.key]||0),0);const over=total>IV_MAX_TOTAL;const{rol,icono}=detectarRol(slot);
+ const set=patch=>onChange({...slot,...patch});
+ const setMove=(i,val)=>{const moves=[...slot.moves];moves[i]=val;set({moves})};
+ const setIv=(key,raw)=>{let v=parseInt(raw,10);if(isNaN(v))v=0;v=Math.max(0,Math.min(IV_MAX_POR_STAT,v));set({ivs:{...slot.ivs,[key]:v}})};
+ async function pick(slug){setLoading(true);setApiError(false);onChange({...slot,nombre:displayName(slug),slug});const data=await fetchPokemon(slug);setLoading(false);
+  if(!data||data.error){setApiError(true);onChange({...slot,nombre:displayName(slug),slug,base:{error:true,source:'manual'}});return}
+  const hab=slot.habilidad&&slot.habilidad.trim()?slot.habilidad:(data.abilities&&data.abilities[0]?prettyAbility(data.abilities[0]):'');
+  onChange({...slot,nombre:displayName(slug),slug,habilidad:hab,base:{stats:data.stats,types:data.types,abilities:data.abilities,sprite:data.sprite,source:data.source,note:data.championsNote}})}
+ const[apiBase,setApiBase]=useState(null);
+ useEffect(()=>{let on=true;const nm=(slot.nombre||'').trim();
+  if(!nm||(slot.base&&slot.base.stats&&!slot.base.error)){setApiBase(null);return}
+  fetchPokemon(nm).then(d=>{if(on&&d&&!d.error)setApiBase(d)}).catch(()=>{});
+  return()=>{on=false}},[slot.nombre]);
+ const base=(slot.base&&slot.base.stats&&!slot.base.error)?slot.base:(apiBase?{stats:apiBase.stats,types:apiBase.types,abilities:apiBase.abilities,sprite:apiBase.sprite,source:apiBase.source,note:apiBase.championsNote}:null);
+ const hasBase=base&&base.stats&&!base.error;
+ const fin=hasBase?finalStats(base.stats,slot.ivs,slot.naturaleza):null;const hl=fin?highLow(fin):null;
+ const source=base?(base.source||'manual'):'manual';
+ return(<div className="slot">
+  <div className="slot-head">
+   <span style={{display:'flex',alignItems:'center',gap:8}}>
+    {slot.nombre&&slot.nombre.trim()&&<Sprite name={slot.nombre} size={40}/>}
+    <strong><SourceDot source={source}/>Slot {index+1}</strong>
+    {loading&&<span className="spinner" title="Consultando PokeAPI"></span>}
+   </span>
+   {slotLleno(slot)?<span className="role-chip">{icono} {rol}</span>:<span className="muted small">Vacío</span>}
+  </div>
+  {loading&&<div className="notice small">Consultando datos de {displayName(slot.slug||slot.nombre)}…</div>}
+  {apiError&&<div className="notice bad small">No se pudo obtener datos de {slot.nombre} — ingresa stats manualmente.</div>}
+  {hasBase&&base.note&&<div className="notice warn small">Champions: {base.note}</div>}
+  <div className="fields">
+   <div className="half"><Field label="Pokémon"><Autocomplete value={slot.nombre} pokeList={pokeList} placeholder="Nombre" onChange={v=>set({nombre:v})} onPick={pick}/></Field></div>
+   <div className="half"><Field label="Habilidad">
+    {hasBase&&base.abilities&&base.abilities.length>0
+     ?<select value={slot.habilidad} onChange={e=>set({habilidad:e.target.value})}>
+        {!base.abilities.map(prettyAbility).includes(slot.habilidad)&&<option value={slot.habilidad}>{slot.habilidad||'—'}</option>}
+        {base.abilities.map(a=><option key={a} value={prettyAbility(a)}>{prettyAbility(a)}</option>)}
+      </select>
+     :<input value={slot.habilidad} onChange={e=>set({habilidad:e.target.value})} placeholder="Habilidad"/>}
+   </Field></div>
+   <div className="half"><Field label="Objeto"><div style={{display:'flex',alignItems:'center',gap:8}}>{itemSlug(slot.objeto)&&<img src={itemSpriteUrl(itemSlug(slot.objeto))} alt="" width="30" height="30" style={{imageRendering:'pixelated',flex:'0 0 auto'}} onError={e=>{e.target.style.display='none'}}/>}<div style={{flex:1}}><ItemAutocomplete value={slot.objeto} onChange={v=>set({objeto:v})} onPick={v=>set({objeto:v})}/></div></div></Field></div>
+   <div className="half"><Field label="Naturaleza"><select value={slot.naturaleza} onChange={e=>set({naturaleza:e.target.value})}>{NATURALEZAS.map(n=><option key={n} value={n}>{natLabel(n)}</option>)}</select></Field></div>
+   {slot.moves.map((m,i)=><div className="half" key={i}><Field label={'Movimiento '+(i+1)}><input value={m} onChange={e=>setMove(i,e.target.value)} placeholder={'Move '+(i+1)}/></Field></div>)}
+  </div>
+  <div className="spread" style={{marginTop:12}}><label style={{margin:0}}>IVs (0–{IV_MAX_POR_STAT} por stat)</label><span className={'small iv-total '+(over?'over':'')}>Total: {total} / {IV_MAX_TOTAL} {over&&'— ¡excede el máximo!'}</span></div>
+  <div className="iv-grid">{STATS.map(s=><div className={'iv-cell '+ivClase(slot.ivs[s.key]||0)} key={s.key}><label>{s.label}</label><input type="number" min={0} max={IV_MAX_POR_STAT} value={slot.ivs[s.key]} onChange={e=>setIv(s.key,e.target.value)}/></div>)}</div>
+  {hasBase&&<>
+   <div className="base-row">Base: {STATS.map(s=>s.label+(base.stats[s.key])).join(' ')} · Tipos: {(base.types||[]).map(tEnEs).join(' / ')}</div>
+   <div className="final-row">{STATS.map(s=><div key={s.key} className={'final-cell '+(hl.hi===s.key?'hi':hl.lo===s.key?'lo':'')}><div className="l">{s.label}</div><div className="v">{fin[s.key]}</div></div>)}</div>
+   <div className="spread"><span className="muted small" style={{marginTop:4}}>Stats finales a Nv50 (base + IV + naturaleza)</span><a className="wd-link" href={wikidexUrl(slot.nombre)} target="_blank" rel="noopener">WikiDex ↗</a></div>
+  </>}
+ </div>)}
+function MisEquipos({teams,setTeams,activeId,setActiveId,pokeList}){
+ const[editId,setEditId]=useState(()=>activeId||(teams[0]&&teams[0].id));
+ const team=teams.find(t=>t.id===editId)||teams[0];
+ const updateTeam=next=>setTeams(teams.map(t=>t.id===next.id?next:t));
+ const updateSlot=(i,slot)=>{const slots=[...team.slots];slots[i]=slot;updateTeam({...team,slots})};
+ const crearEquipo=()=>{const nuevo=equipoVacio('Equipo '+(teams.length+1));setTeams([...teams,nuevo]);setEditId(nuevo.id)};
+ const eliminarEquipo=id=>{if(teams.length===1){alert('Debes mantener al menos un equipo.');return}if(!confirm('¿Eliminar este equipo?'))return;const next=teams.filter(t=>t.id!==id);setTeams(next);if(activeId===id)setActiveId(next[0].id);if(editId===id)setEditId(next[0].id)};
+ const limpiarSlots=()=>{if(!confirm('¿Vaciar los 6 slots de este equipo?'))return;updateTeam({...team,slots:Array.from({length:6},slotVacio)})};
+ if(!team)return <div className="empty">No hay equipos.</div>;
+ const sinergias=sinergiasEquipo(team);const reglas=reglasCriticasEquipo(team);const llenos=llenosDe(team).length;
+ return(<div>
+  <div className="card"><div className="spread"><h2 style={{margin:0}}>Mis Equipos</h2><button className="primary" onClick={crearEquipo}>+ Nuevo equipo</button></div>
+   <div className="row" style={{marginTop:12}}>{teams.map(t=><button key={t.id} className={t.id===editId?'primary':''} onClick={()=>setEditId(t.id)}>{t.nombre}{t.id===activeId?' ★':''}</button>)}</div></div>
+  <div className="card"><div className="spread"><Field label="Nombre del equipo"><input value={team.nombre} onChange={e=>updateTeam({...team,nombre:e.target.value})} style={{maxWidth:320}}/></Field>
+   <div className="row">{team.id===activeId?<span className="badge ok">★ Equipo activo</span>:<button onClick={()=>setActiveId(team.id)}>Marcar como activo</button>}<button className="ghost" onClick={limpiarSlots}>Vaciar slots</button><button className="danger" onClick={()=>eliminarEquipo(team.id)}>Eliminar</button></div></div>
+   <p className="muted small" style={{marginTop:8}}>{llenos}/6 Pokémon definidos · Escribe 2+ letras en el nombre para autocompletar desde PokeAPI</p></div>
+  {reglas.length>0&&<div className="card"><h3>Reglas críticas del equipo</h3>{reglas.map((r,i)=><div key={i} className={'notice '+(r.icono==='✅'?'ok':r.icono==='🚫'||r.icono==='⚠️'?'warn':'bad')}>{r.icono} {r.texto}</div>)}</div>}
+  <div className="card"><h3>Sinergias detectadas en tu equipo</h3>{sinergias?(sinergias.length===0?<p className="muted small">Sin sinergias destacables.</p>:sinergias.map((s,i)=><div key={i} className={'notice '+s.estado}>{s.texto}</div>)):<p className="muted small">Completa los 6 slots para ver las sinergias internas.</p>}</div>
+  <div className="card"><h3>Pokémon ({llenos}/6)</h3>{team.slots.map((s,i)=><SlotEditor key={i} slot={s} index={i} pokeList={pokeList} onChange={slot=>updateSlot(i,slot)}/>)}</div>
+ </div>)}
+
+/* ===================== RIVALES ===================== */
+const RESULTADOS=[{v:'sin',label:'Sin jugar',icon:'⚪'},{v:'victoria',label:'Victoria',icon:'🟢'},{v:'derrota',label:'Derrota',icon:'🔴'}];
+function nuevoRival(n){return{id:uid(),apodo:'',fecha:'',pokemon:['','','','','',''],resultado:'sin',notas:'',n}}
+function RivalEditor({rival,onChange,onDelete,onAnalizar,pokeList,allRivals}){
+ const set=patch=>onChange({...rival,...patch});const setPoke=(i,v)=>{const p=[...rival.pokemon];p[i]=v;set({pokemon:p})};
+ const r=RESULTADOS.find(x=>x.v===rival.resultado)||RESULTADOS[0];
+ const op=opinionRival(rival,allRivals||[]);
+ return(<div className="card">
+  <div className="spread"><h3 style={{margin:0}}>{(rival.apodo&&rival.apodo.trim())||('Rival #'+rival.n)} {r.icon}</h3>
+   <div className="row"><button className="primary" onClick={()=>onAnalizar(rival)}>Analizar</button><button className="danger small" onClick={()=>onDelete(rival.id)}>Eliminar</button></div></div>
+  <div className="grid-2" style={{marginTop:12}}><Field label="Apodo del rival (opcional)"><input value={rival.apodo} onChange={e=>set({apodo:e.target.value})} placeholder={'Rival #'+rival.n}/></Field><Field label="Fecha (opcional)"><input type="date" value={rival.fecha} onChange={e=>set({fecha:e.target.value})}/></Field></div>
+  <label style={{marginTop:12}}>Pokémon del rival (nombre obligatorio · autocompletado PokeAPI)</label>
+  <div className="fields">{rival.pokemon.map((p,i)=><div className="half" key={i}><Autocomplete value={p} pokeList={pokeList} placeholder={'Pokémon '+(i+1)} onChange={v=>setPoke(i,v)} onPick={slug=>{setPoke(i,displayName(slug));fetchPokemon(slug)}}/></div>)}</div>
+  <div className="grid-2" style={{marginTop:12}}><Field label="Resultado"><select value={rival.resultado} onChange={e=>set({resultado:e.target.value})}>{RESULTADOS.map(x=><option key={x.v} value={x.v}>{x.icon} {x.label}</option>)}</select></Field><div/></div>
+  <Field label="Notas"><textarea value={rival.notas} onChange={e=>set({notas:e.target.value})} placeholder="Observaciones, EVs sospechados, leads habituales..."/></Field>
+  {op&&<div style={{marginTop:12}}><label>Tipo de equipo y opinión de la app</label>
+   <div className="notice warn"><div className="spread"><span className="arch-badge">{op.arch.tipo}</span><span>Peligro: <Stars n={op.peligro}/></span></div>
+    <div className="small" style={{marginTop:6}}>{op.texto}</div>
+    {op.arch.tags.length>0&&<div style={{marginTop:6}}>{op.arch.tags.map((t,i)=><span className="pill" key={i}>{t}</span>)}</div>}</div></div>}
+  {(()=>{const ds=detectarDinamicas(rival.pokemon||[]).lista;return ds.length>0?<div style={{marginTop:12}}><label>Dinámicas que este equipo puede usar</label><div style={{marginTop:6,display:'flex',flexWrap:'wrap',gap:6}}>{ds.map((d,i)=><span className="pill" key={i} title={'Detectada por: '+d.match+(d.nota?(' '+d.nota):'')}>{d.label}</span>)}</div></div>:null})()}
+  <div style={{marginTop:12}}><Field label="Sets del rival — objetos y movimientos (opcional)"><textarea value={rival.sets||''} onChange={e=>set({sets:e.target.value})} placeholder={'Una línea por Pokémon, ej:\nGarchomp @ Vidasfera — Terremoto, Garra Dragón, Protección'} style={{minHeight:70}}/></Field></div>
+ </div>)}
+function Rivales({rivals,setRivals,onAnalizar,pokeList}){
+ const total=rivals.length;const victorias=rivals.filter(r=>r.resultado==='victoria').length;const derrotas=rivals.filter(r=>r.resultado==='derrota').length;const jugados=victorias+derrotas;const pct=jugados?Math.round(victorias/jugados*100):0;
+ const kn=conocimiento(rivals);
+ const[filtro,setFiltro]=useState('');
+ const dynOf=r=>detectarDinamicas(r.pokemon||[]).lista;
+ const cats={};rivals.forEach(r=>{const ds=dynOf(r);if(!ds.length)cats['Sin dinámica clara']=(cats['Sin dinámica clara']||0)+1;else ds.forEach(d=>{cats[d.label]=(cats[d.label]||0)+1})});
+ const catList=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+ const visible=filtro?rivals.filter(r=>{const ds=dynOf(r);return filtro==='Sin dinámica clara'?ds.length===0:ds.some(d=>d.label===filtro)}):rivals;
+ const crear=()=>{const r=nuevoRival(rivals.length+1);setRivals([...rivals,r])};
+ const update=next=>setRivals(rivals.map(r=>r.id===next.id?next:r));
+ const remove=id=>{if(!confirm('¿Eliminar este rival?'))return;setRivals(rivals.filter(r=>r.id!==id))};
+ return(<div>
+  <div className="stat-row" style={{marginBottom:16}}>
+   <div className="stat-box"><div className="num">{total}</div><div className="lbl">Combates</div></div>
+   <div className="stat-box"><div className="num" style={{color:'var(--ok)'}}>{victorias}</div><div className="lbl">Victorias</div></div>
+   <div className="stat-box"><div className="num" style={{color:'var(--bad)'}}>{derrotas}</div><div className="lbl">Derrotas</div></div>
+   <div className="stat-box"><div className="num">{pct}%</div><div className="lbl">% Victoria</div></div></div>
+  {rivals.length>0&&<div className="card"><h3>Conocimiento aprendido (de batallas reales)</h3><p className="muted small">La app aprende de cada rival que guardas: qué arquetipos enfrentas y qué Pokémon dominan tu meta local.</p>
+   {kn.byArch.length>0&&<div style={{marginBottom:10}}>{kn.byArch.map((a,i)=><div className="knowledge-row" key={i}><span className="arch-badge">{a.tipo}</span><span className="muted">{a.v}V–{a.d}D · {a.total} combate(s)</span></div>)}</div>}
+   {kn.topPokes.length>0&&<div><strong className="small">Pokémon rivales más vistos:</strong><div style={{marginTop:6}}>{kn.topPokes.map((p,i)=><span className="pill" key={i}>{p.n} ×{p.c}</span>)}</div></div>}</div>}
+  <div className="card"><div className="spread"><h2 style={{margin:0}}>Rivales guardados</h2><button className="primary" onClick={crear}>+ Nuevo rival</button></div></div>
+  {rivals.length===0&&<div className="empty">Aún no has guardado rivales. Crea uno para empezar a registrar combates.</div>}
+  {rivals.length>0&&<div style={{display:'grid',gridTemplateColumns:'minmax(170px,210px) 1fr',gap:16,alignItems:'start'}}>
+   <div className="card" style={{position:'sticky',top:10}}><h3 style={{marginTop:0}}>Categorías</h3><p className="muted small" style={{marginTop:0}}>Filtra por la dinámica del equipo rival.</p>
+    <div style={{display:'flex',flexDirection:'column',gap:6}}>
+     <button className={'cat-btn'+(filtro===''?' on':'')} onClick={()=>setFiltro('')}>Todos · {rivals.length}</button>
+     {catList.map(([label,n])=><button key={label} className={'cat-btn'+(filtro===label?' on':'')} onClick={()=>setFiltro(filtro===label?'':label)}>{label} · {n}</button>)}
+    </div></div>
+   <div>{visible.length===0?<div className="empty">Ningún rival en esta categoría.</div>:visible.map(r=><RivalEditor key={r.id} rival={r} onChange={update} onDelete={remove} onAnalizar={onAnalizar} pokeList={pokeList} allRivals={rivals}/>)}</div>
+  </div>}
+ </div>)}
+
+/* ===================== SINERGIAS POR TIPO (Módulo 5) ===================== */
+function sinergiasTipo(team,nombresRival){const llenos=llenosDe(team);const out=[];
+ // Cobertura redundante: 2 miembros golpean SE los mismos tipos
+ const cov={};for(const s of llenos){const mt=moveTypesEN_ofSlot(s);for(const def of TYPES_EN)if(mt.some(m=>effEN(m,[def])>=2)){(cov[def]=cov[def]||[]).push(s.nombre)}}
+ for(const def in cov){if(cov[def].length>=3)out.push({estado:'warn',texto:'Cobertura redundante en '+tEnEs(def)+' ('+cov[def].slice(0,3).join(', ')+'). Considera diversificar cobertura.'})}
+ // Sinergia defensiva: A débil a lo que B resiste
+ for(let i=0;i<llenos.length;i++)for(let j=0;j<llenos.length;j++){if(i===j)continue;const a=llenos[i],b=llenos[j];const aTypes=slotTypesEN(a),bTypes=slotTypesEN(b);const aWeak=TYPES_EN.filter(t=>effEN(t,aTypes)>=2);const bResist=TYPES_EN.filter(t=>effEN(t,bTypes)<1);const shared=aWeak.filter(t=>bResist.includes(t));if(shared.length>=2&&i<j){out.push({estado:'ok',texto:a.nombre+' y '+b.nombre+' se protegen mutuamente ('+b.nombre+' resiste '+shared.slice(0,2).map(tEnEs).join('/')+' que amenaza a '+a.nombre+')'})}}
+ // Rival: 2+ comparten debilidad
+ const rivals=(nombresRival||[]).map(n=>(n||'').trim()).filter(Boolean);
+ const rw={};for(const r of rivals){const t=typesEN_ofName(r);for(const atk of TYPES_EN)if(effEN(atk,t)>=2)(rw[atk]=rw[atk]||[]).push(r)}
+ for(const atk in rw){if(rw[atk].length>=2)out.push({estado:'bad',texto:'Rival: '+rw[atk].slice(0,3).join(' y ')+' comparten debilidad a '+tEnEs(atk)+' — un solo Pokémon puede limpiar.'})}
+ return out}
+function analisisIlusion(nombresRival){const rivals=(nombresRival||[]).map(n=>(n||'').trim()).filter(Boolean);const tieneZ=rivals.some(n=>n.toLowerCase().includes('zoroark'));if(!tieneZ)return null;const ultimo=rivals[rivals.length-1];return{ultimo,tips:['El disfrazado suele ser el ÚLTIMO Pokémon del equipo rival en el preview — probablemente '+(ultimo||'el último')+' sea en realidad Zoroark.','Zoroark no recibe daño de Granizo/Arena si su tipo real (Siniestro) es inmune — úsalo para identificarlo.','Ante la duda, ataca con un move neutro para revelar la ilusión sin malgastar tu mejor golpe.']}}
+
+/* ===================== CALCULADORA RÁPIDA ===================== */
+function QuickCalc({team,nombresRival}){
+ const llenos=llenosDe(team);const rivals=(nombresRival||[]).map(n=>(n||'').trim()).filter(Boolean);
+ const[ai,setAi]=useState(0);const[power,setPower]=useState(90);const[mtype,setMtype]=useState('water');const[cat,setCat]=useState('special');const[mname,setMname]=useState('');
+ const[di,setDi]=useState(0);const[manual,setManual]=useState(false);const[mdef,setMdef]=useState(100);const[mhp,setMhp]=useState(175);const[mtypes,setMtypes]=useState('');
+ const[clima,setClima]=useState('');const[item,setItem]=useState('');const[crit,setCrit]=useState(false);const[burned,setBurned]=useState(false);const[spread,setSpread]=useState(false);
+ const[screen,setScreen]=useState('');const[singles,setSingles]=useState(false);const[acc,setAcc]=useState(100);const[accSt,setAccSt]=useState(0);const[evaSt,setEvaSt]=useState(0);
+ const[selfHp,setSelfHp]=useState(100);
+ const att=llenos[ai];const fin=att?finalStatsForSlot(att):null;
+ const attMoves=((att&&att.moves)||[]).filter(Boolean);
+ const pickMove=nm=>{setMname(nm);const m=moveMeta(nm);if(m){setPower(m.p);setMtype(m.t);setCat(m.c==='physical'?'physical':'special');setAcc(m.acc!=null?m.acc:100)}};
+ useEffect(()=>{const ms=((llenos[ai]&&llenos[ai].moves)||[]).filter(Boolean);if(ms.length)pickMove(ms[0])},[ai]);
+ const mInfo=moveMeta(mname);
+ const attacker={atk:fin?fin.atk:0,spa:fin?fin.spa:0,types:att?slotTypesEN(att):[],burned};
+ let def;const defName=rivals[di];
+ if(!manual&&defName){const rf=finalStatsForName(defName);const rt=typesEN_ofName(defName);def={def:rf?rf.def:100,spd:rf?rf.spd:100,hp:rf?rf.ps:175,types:rt}}
+ else{def={def:Number(mdef)||1,spd:Number(mdef)||1,hp:Number(mhp)||1,types:mtypes.split(/[\/, ]+/).filter(Boolean)}}
+ const baseP=Number(power)||0;const effP=(mInfo&&mInfo.hp)?Math.max(1,Math.floor(baseP*(Number(selfHp)||100)/100)):baseP;
+ const move={power:effP,type:mtype,category:cat,name:mname};
+ const res=att?calculateDamage(attacker,move,def,{weather:clima,item,crit,spread,screen,singles}):null;
+ const hc=hitChance(acc,accSt,evaSt);
+ return(<details className="expandable" open><summary><span style={{display:'flex',alignItems:'center',gap:8}}><span className="chev">▶</span><strong>Calculadora rápida de daño</strong></span></summary><div className="body">
+  <div className="grid-2">
+   <Field label="Atacante (tu equipo)"><select value={ai} onChange={e=>setAi(+e.target.value)}>{llenos.map((s,i)=><option key={i} value={i}>{s.nombre}</option>)}</select></Field>
+   <Field label="Defensor (rival)">{!manual?<select value={di} onChange={e=>setDi(+e.target.value)}>{rivals.length===0&&<option>—</option>}{rivals.map((n,i)=><option key={i} value={i}>{n}</option>)}</select>:<input value={mtypes} onChange={e=>setMtypes(e.target.value)} placeholder="tipos en inglés: water steel"/>}</Field>
+  </div>
+  <div className="fields" style={{marginTop:10}}>
+   <div className="half"><Field label="Movimiento del atacante"><select value={attMoves.includes(mname)?mname:''} onChange={e=>{e.target.value?pickMove(e.target.value):setMname('')}}>{attMoves.map((m,i)=><option key={i} value={m}>{m}</option>)}<option value="">Manual…</option></select></Field></div>
+   <div className="half"><label>Datos del movimiento</label><div className="small muted" style={{paddingTop:6}}>{mInfo?<>{tEnEs(mInfo.t)} · {catLabel(mInfo.c)} · PP {mInfo.pp}{mInfo.acc!=null?(' · '+mInfo.acc+'% precisión'):' · no falla'}{mInfo.spread?' · área':''}{mInfo.hp?' · escala con tu PS':''}</>:'No reconocido — ajusta Poder/Tipo/Categoría abajo.'}</div></div>
+  </div>
+  <div className="fields" style={{marginTop:10}}>
+   <div><Field label="Poder"><input type="number" value={power} onChange={e=>setPower(e.target.value)}/></Field></div>
+   <div><Field label="Tipo del move"><select value={mtype} onChange={e=>setMtype(e.target.value)}>{TYPES_EN.map(t=><option key={t} value={t}>{tEnEs(t)}</option>)}</select></Field></div>
+   <div><Field label="Categoría"><select value={cat} onChange={e=>setCat(e.target.value)}><option value="physical">Físico</option><option value="special">Especial</option></select></Field></div>
+   <div><Field label="Tu PS actual (%)"><input type="number" min={1} max={100} value={selfHp} onChange={e=>setSelfHp(e.target.value)} title="Para Erupción / Hidrochorro y otros que escalan con tu vida"/></Field></div>
+  </div>
+  <div className="fields" style={{marginTop:10}}>
+   <div><Field label="Clima"><select value={clima} onChange={e=>setClima(e.target.value)}><option value="">Ninguno</option><option value="lluvia">Lluvia</option><option value="sol">Sol</option><option value="arena">Arena</option><option value="nieve">Nieve</option></select></Field></div>
+   <div><Field label="Objeto atacante"><input value={item} onChange={e=>setItem(e.target.value)} placeholder="Vidasfera…"/></Field></div>
+   <div className="half"><label>Modificadores</label><div className="row small">
+     <label style={{display:'inline-flex',gap:4,alignItems:'center'}}><input type="checkbox" style={{width:'auto'}} checked={crit} onChange={e=>setCrit(e.target.checked)}/>Crítico</label>
+     <label style={{display:'inline-flex',gap:4,alignItems:'center'}}><input type="checkbox" style={{width:'auto'}} checked={burned} onChange={e=>setBurned(e.target.checked)}/>Quemado</label>
+     <label style={{display:'inline-flex',gap:4,alignItems:'center'}}><input type="checkbox" style={{width:'auto'}} checked={spread} onChange={e=>setSpread(e.target.checked)}/>Área (×0.75)</label>
+     <label style={{display:'inline-flex',gap:4,alignItems:'center'}}><input type="checkbox" style={{width:'auto'}} checked={manual} onChange={e=>setManual(e.target.checked)}/>Defensor manual</label>
+   </div></div>
+  </div>
+  {manual&&<div className="grid-2" style={{marginTop:10}}><Field label="Stat defensivo"><input type="number" value={mdef} onChange={e=>setMdef(e.target.value)}/></Field><Field label="PS del defensor"><input type="number" value={mhp} onChange={e=>setMhp(e.target.value)}/></Field></div>}
+  <div className="fields" style={{marginTop:10}}>
+   <div><Field label="Pantalla activa"><select value={screen} onChange={e=>setScreen(e.target.value)}><option value="">Ninguna</option><option value="reflect">Reflejo (físico)</option><option value="light">Pantalla de Luz (especial)</option><option value="veil">Velo Aurora (ambas)</option></select></Field></div>
+   <div><Field label="Formato"><select value={singles?'s':'d'} onChange={e=>setSingles(e.target.value==='s')}><option value="d">Dobles</option><option value="s">Individuales</option></select></Field></div>
+   <div><Field label="Precisión del move (%)"><input type="number" value={acc} onChange={e=>setAcc(e.target.value)}/></Field></div>
+   <div><Field label="Niveles precisión / evasión"><div className="row"><input type="number" value={accSt} onChange={e=>setAccSt(e.target.value)} style={{maxWidth:70}} title="Precisión del atacante"/><input type="number" value={evaSt} onChange={e=>setEvaSt(e.target.value)} style={{maxWidth:70}} title="Evasión del defensor"/></div></Field></div>
+  </div>
+  {res&&<div className={'notice '+(res.ko==='OHKO'?'bad':res.ko==='No KO'?'ok':'warn')} style={{marginTop:12}}>
+   <strong>{res.min} — {res.max} de daño</strong> ({res.minPct}% — {res.maxPct}% de sus PS) · <strong>{res.ko}</strong>
+   <div className="small muted">Efectividad ×{res.eff}{res.stab?' · STAB':''}{res.spread?' · área':''}{screen?' · pantalla':''}</div>
+   <div className="small">Probabilidad de acierto: <strong>{hc}%</strong> · daño esperado ≈ {Math.round(res.max*hc/100)} ({hc<100?'precisión/evasión aplicadas':'sin penalización'})</div>
+  </div>}
+  {!fin&&att&&<div className="notice warn small" style={{marginTop:8}}>Autocompleta a {att.nombre} desde PokeAPI (pestaña Mis Equipos) para usar sus stats reales.</div>}
+ </div></details>)}
+
+/* ===================== CALCULADORA AVANZADA ===================== */
+function MatchupAvanzado({team,nombresRival}){
+ const llenos=llenosDe(team);const rivals=(nombresRival||[]).map(n=>(n||'').trim()).filter(Boolean);
+ const[clima,setClima]=useState('');
+ if(!rivals.length)return <div className="empty">Introduce el equipo rival en la pestaña de Análisis para ver los matchups de daño.</div>;
+ const cellClass=ko=>ko==='OHKO'?'ohko':ko==='2HKO'?'thko':'';
+ const rivalStats=rivals.map(n=>({name:n,types:typesEN_ofName(n),stats:finalStatsForName(n)}));
+ return(<div>
+  <div className="card"><div className="spread"><h3 style={{margin:0}}>Calculadora avanzada — todos los matchups</h3>
+   <Field label="Clima"><select value={clima} onChange={e=>setClima(e.target.value)}><option value="">Ninguno</option><option value="lluvia">Lluvia</option><option value="sol">Sol</option></select></Field></div>
+   <p className="muted small">Mejor ataque (máx. daño y % de PS) de cada Pokémon. Autocompleta ambos equipos desde PokeAPI para stats reales; los rivales usan IV 31 / naturaleza neutra como estimación.</p></div>
+  <div className="card"><h4>Tu ofensiva → rival</h4><div className="tbl-wrap"><table className="mu"><thead><tr><th>Atacante \\ Defensor</th>{rivals.map((n,i)=><th key={i}>{n}</th>)}</tr></thead><tbody>
+   {llenos.map((s,i)=><tr key={i}><th>{s.nombre}</th>{rivalStats.map((rv,j)=>{const def={def:rv.stats?rv.stats.def:100,spd:rv.stats?rv.stats.spd:100,hp:rv.stats?rv.stats.ps:175};const b=bestMoveSlotVs(s,rv.types,def,{weather:clima,doubles:true});return(<td key={j} className={b?cellClass(b.ko):''}>{b?(<><div>{b.move}</div><div className="small">{b.maxPct}% · {b.ko}</div></>):'—'}</td>)})}</tr>)}
+  </tbody></table></div></div>
+  <div className="card"><h4>Rival → tu defensiva</h4><div className="tbl-wrap"><table className="mu"><thead><tr><th>Rival \\ Tu Pokémon</th>{llenos.map((s,i)=><th key={i}>{s.nombre}</th>)}</tr></thead><tbody>
+   {rivalStats.map((rv,i)=><tr key={i}><th>{rv.name}</th>{llenos.map((s,j)=>{const f=finalStatsForSlot(s);const def={def:f?f.def:100,spd:f?f.spd:100,hp:f?f.ps:175};const fakeSlot={nombre:rv.name,slug:'',moves:[],base:rv.stats?{stats:rv.stats}:null};
+    // mejor de los moves conocidos del rival (desde meta moveset)
+    let best=null;const metaRow=META_DB.find(m=>m.nombre.toLowerCase()===rv.name.toLowerCase());const movesRival=metaRow?metaRow.moveset.split(',').map(x=>x.trim()):[];const att={atk:rv.stats?finalStats(rv.stats,{atk:31},'Seria').atk:0,spa:rv.stats?finalStats(rv.stats,{spa:31},'Seria').spa:0,types:rv.types};
+    for(const mv of movesRival){const md=moveData(mv);if(!md)continue;const d=calculateDamage(att,md,{...def,types:slotTypesEN(s)},{weather:clima,doubles:true});if(!best||d.max>best.max)best={move:mv,...d}}
+    return(<td key={j} className={best?cellClass(best.ko):''}>{best?(<><div>{best.move}</div><div className="small">{best.maxPct}% · {best.ko}</div></>):'—'}</td>)})}</tr>)}
+  </tbody></table></div></div>
+ </div>)}
+
+/* ===================== ANÁLISIS ===================== */
+function Analisis({team,teams,rivals,preload,clearPreload,pokeList,activeReg,setActiveReg}){
+ const[nombres,setNombres]=useState(['','','','','','']);const[selRival,setSelRival]=useState('');const[sub,setSub]=useState('resumen');
+ const[teamSel,setTeamSel]=useState(()=>team&&team.id);const T=((teams||[]).find(x=>x.id===teamSel))||team;
+ useEffect(()=>{if(preload){setNombres([...preload.pokemon,'','','','','',''].slice(0,6));setSelRival(preload.id);clearPreload&&clearPreload()}},[preload]);
+ const setNombre=(i,v)=>{const n=[...nombres];n[i]=v;setNombres(n);setSelRival('')};
+ const cargarRival=id=>{setSelRival(id);const r=rivals.find(x=>x.id===id);if(r)setNombres([...r.pokemon,'','','','','',''].slice(0,6))};
+ const{activas,lista}=detectarDinamicas(nombres);const sinergias=detectarSinergias(activas);const peligro=nivelPeligro(activas,sinergias);
+ const{llevar,dejar}=llevarDejar(T,activas);const apertura=aperturaRecomendada(activas);const targets=targetTurno1(nombres);const reglas=reglasCriticasCombate(T,nombres);
+ const hayRival=nombres.some(n=>n.trim());const llenos=llenosDe(T);
+ const win=hayRival?winPercent(T,nombres,rivals):null;const arch=hayRival?archetipoRival(nombres):null;
+ const cobertura=teamCoverage(T);const debilidades=teamWeaknesses(T);
+ const sinTipo=sinergiasTipo(T,nombres);const ilu=analisisIlusion(nombres);
+ return(<div>
+  <div className="card"><div className="spread"><h2 style={{margin:0}}>Análisis</h2>{rivals.length>0&&<Field label="Cargar rival guardado"><select value={selRival} onChange={e=>cargarRival(e.target.value)} style={{minWidth:200}}><option value="">— Entrada manual —</option>{rivals.map((r,i)=><option key={r.id} value={r.id}>{(r.apodo&&r.apodo.trim())||('Rival #'+(r.n||i+1))}</option>)}</select></Field>}</div>
+   <div className="subtabs" style={{marginTop:12}}><button className={sub==='resumen'?'active':''} onClick={()=>setSub('resumen')}>Análisis</button><button className={sub==='calc'?'active':''} onClick={()=>setSub('calc')}>Calculadora avanzada</button></div>
+   <div className="reg-bar" style={{marginTop:10}}><label style={{margin:0}}>Regulación de este análisis:</label><select value={activeReg} onChange={e=>setActiveReg(e.target.value)} style={{maxWidth:280}}>{Object.entries(loadRegs()).map(([id,r])=><option key={id} value={id}>{r.nombre}</option>)}</select></div>
+  </div>
+
+  <div className="two-col">
+   <div className="card"><div className="spread" style={{marginBottom:10}}><span className="col-head" style={{border:'none',margin:0,padding:0}}>Tu equipo</span>{teams&&teams.length>1?<select value={teamSel} onChange={e=>setTeamSel(e.target.value)} style={{maxWidth:220}}>{teams.map(t=><option key={t.id} value={t.id}>{t.nombre}</option>)}</select>:<span className="muted small">{T.nombre}</span>}</div>{llenos.length===0&&<p className="muted small">Este equipo no tiene Pokémon.</p>}{llenos.map((s,i)=>{const{rol,icono}=detectarRol(s);return<div className="list-item" key={i}><strong>{s.nombre}</strong><span className="role-chip">{icono} {rol}</span></div>})}</div>
+   <div className="card"><div className="col-head">Equipo rival</div><div className="fields">{nombres.map((n,i)=><div className="half" key={i}><Autocomplete value={n} pokeList={pokeList} placeholder={'Rival '+(i+1)} onChange={v=>setNombre(i,v)} onPick={slug=>{setNombre(i,displayName(slug));fetchPokemon(slug)}}/></div>)}</div></div>
+  </div>
+
+  {sub==='calc'&&<MatchupAvanzado team={team} nombresRival={nombres}/>}
+
+  {sub==='resumen'&&<>
+  {/* Cobertura ofensiva y debilidades (Módulo 2) */}
+  <div className="card"><h3>Cobertura ofensiva de tu equipo</h3><p className="muted small">Nº de tus Pokémon que golpean superefectivo cada tipo (verde 2+ · amarillo 1 · rojo 0)</p><TypeGrid data={cobertura}/></div>
+  <div className="card"><h3>Debilidades de tu equipo</h3><p className="muted small">Nº de tus Pokémon débiles a cada tipo ofensivo (rojo 3+ · amarillo 2 · verde 0-1)</p><TypeGrid data={debilidades}/></div>
+
+  {!hayRival&&<div className="empty">Introduce los Pokémon del rival (o carga uno guardado) para el análisis de matchup.</div>}
+  {hayRival&&<>
+   <div className="card"><div className="spread"><h3 style={{margin:0}}>Dinámicas del rival</h3><span>Nivel de peligro: <Stars n={peligro}/></span></div>
+    {lista.length===0?<p className="muted small" style={{marginTop:8}}>No se detectaron dinámicas conocidas en este equipo.</p>:<div className="row" style={{marginTop:10}}>{lista.map(d=><span className="pill" key={d.key} title={d.match}>{d.label}{d.nota?' *':''}</span>)}</div>}
+    {lista.some(d=>d.nota)&&<div className="muted small" style={{marginTop:8}}>{lista.filter(d=>d.nota).map(d=><div key={d.key}>* {d.label}: {d.nota}</div>)}</div>}</div>
+
+   {win!=null&&<div className="card"><div className="spread"><h3 style={{margin:0}}>Probabilidad de victoria vs tu equipo</h3><span className="arch-badge">{arch.tipo}</span></div>
+    <div className="win-meter" style={{marginTop:10}}><div className="win-fill" style={{width:win+'%'}}>{win}%</div></div>
+    <p className="small muted" style={{marginTop:6}}>Estimación: cobertura de tipos, nivel de peligro e historial vs arquetipo "{arch.tipo}". {arch.desc}</p></div>}
+   {/* Matchup rápido por tipos (Módulo 2) */}
+   <div className="card"><h3>Matchup rápido (tipos)</h3><p className="muted small">Mejor efectividad de tus moves contra cada rival (verde = superefectivo, rojo = no le entra)</p>
+    <div className="tbl-wrap"><table className="mu"><thead><tr><th>Tú \\ Rival</th>{nombres.filter(n=>n.trim()).map((n,i)=><th key={i}>{n}</th>)}</tr></thead><tbody>
+     {llenos.map((s,i)=>{const mt=moveTypesEN_ofSlot(s);return(<tr key={i}><th>{s.nombre}</th>{nombres.filter(n=>n.trim()).map((rv,j)=>{const dt=typesEN_ofName(rv);let best=0;for(const a of mt){const e=effEN(a,dt);if(e>best)best=e}return<td key={j} className={best>=2?'mu-ok':best<1?'mu-bad':''}>×{best}</td>})}</tr>)})}
+    </tbody></table></div></div>
+
+   {sinergias.length>0&&<div className="card"><h3>Sinergias detectadas (dinámicas)</h3>{sinergias.map((s,i)=><div key={i} className={'notice '+(s.fuerte?'bad':'warn')}><strong>{s.req.join(' + ')}{s.fuerte?' — sinergia fuerte':''}</strong><div className="small" style={{marginTop:4}}>{s.desc}</div></div>)}</div>}
+
+   {sinTipo.length>0&&<div className="card"><h3>Sinergias por tipo</h3>{sinTipo.map((s,i)=><div key={i} className={'notice '+s.estado}>{s.texto}</div>)}</div>}
+
+   {ilu&&<div className="card"><h3>Análisis de Ilusión (Zoroark)</h3>{ilu.tips.map((t,i)=><div key={i} className="notice warn small">👁️ {t}</div>)}</div>}
+
+   {lista.length>0&&<div className="card"><h3>Análisis por dinámica</h3>{lista.map(d=>{const cob=coberturaDinamica(d.key,team);return<Expandable key={d.key} title={d.label} right={<Estado estado={cob.estado} label={cob.label}/>}><p className="small">{cob.detalle}</p></Expandable>})}</div>}
+   <div className="two-col">
+    <div className="card"><h3>Llevar estos 4</h3>{llevar.length===0&&<p className="muted small">Sin recomendaciones claras.</p>}{llevar.map((x,i)=><div className="notice ok" key={i}><strong>{x.nombre}</strong>{x.reasons.length>0&&<div className="small">{x.reasons.join(' · ')}</div>}</div>)}</div>
+    <div className="card"><h3>Dejar en casa</h3>{dejar.length===0&&<p className="muted small">Ninguno es contraproducente contra este rival.</p>}{dejar.map((x,i)=><div className="notice bad" key={i}><strong>{x.nombre}</strong>{x.reasons.length>0&&<div className="small">{x.reasons.join(' · ')}</div>}</div>)}</div></div>
+   <div className="two-col">
+    <div className="card"><h3>Apertura recomendada</h3><div className="notice ok"><strong>{apertura.nombre}</strong> — {apertura.pokes}<div className="small muted">{apertura.desc}</div></div></div>
+    <div className="card"><h3>Target turno 1</h3>{targets.length===0?<p className="muted small">Sin objetivos prioritarios.</p>:targets.map((t,i)=><div className="notice warn" key={i}><strong>{i+1}. {t.nombre}</strong><div className="small">{t.motivo}</div></div>)}</div></div>
+   {reglas.length>0&&<div className="card"><h3>Reglas críticas del combate</h3>{reglas.map((r,i)=><div key={i} className={'notice '+(r.icono==='⚠️'||r.icono==='👁️'?'warn':'bad')}>{r.icono} {r.texto}</div>)}</div>}
+  </>}
+  <QuickCalc team={T} nombresRival={nombres}/>
+  </>}
+ </div>)}
+
+/* ===================== META M-B + CHAMPIONS DB ===================== */
+const TIERS=['S','A','B','C'];
+function amenazaBadge(nivel){const map={Alta:'bad',Media:'warn',Baja:'ok',Ninguna:'ok'};return <span className={'badge '+map[nivel]}>Amenaza: {nivel}</span>}
+function ChampionsEditor(){
+ const[data,setData]=useState(()=>loadChampions());const[txt,setTxt]=useState(()=>JSON.stringify(loadChampions(),null,2));const[err,setErr]=useState('');
+ const guardar=()=>{try{const d=JSON.parse(txt);saveChampions(d);setData(d);setErr('Guardado ✓')}catch(e){setErr('JSON inválido: '+e.message)}};
+ const reset=()=>{if(!confirm('¿Restaurar la base Champions a sus valores por defecto?'))return;const d=resetChampions();setData(d);setTxt(JSON.stringify(d,null,2));setErr('Restaurado ✓')};
+ return(<div>
+  <div className="card"><h3>Base de datos Champions (editable)</h3><p className="muted small">Megas, habilidades y moves exclusivos de Champions. Tienen prioridad sobre PokeAPI cuando el slug coincide. Edita el JSON y guarda.</p>
+   <div className="row"><button className="primary" onClick={guardar}>Guardar</button><button className="ghost" onClick={()=>setTxt(JSON.stringify(loadChampions(),null,2))}>Recargar</button><button className="danger" onClick={reset}>Restaurar por defecto</button>{err&&<span className="small muted">{err}</span>}</div>
+   <textarea style={{minHeight:320,marginTop:12,fontFamily:'monospace',fontSize:'.8rem'}} value={txt} onChange={e=>setTxt(e.target.value)}/></div>
+  <div className="card"><h4>Resumen actual</h4>
+   <p className="small"><strong>Megas:</strong> {Object.keys(data.megas).join(', ')}</p>
+   <p className="small"><strong>Habilidades:</strong> {Object.keys(data.abilities).join(', ')}</p>
+   <p className="small"><strong>Moves:</strong> {Object.keys(data.moves).join(', ')}</p></div>
+ </div>)}
+function MetaEditor({activeReg,onChanged}){const regs=loadRegs();const cur=regs[activeReg];const[txt,setTxt]=useState(()=>JSON.stringify((cur&&cur.meta)||[],null,2));const[err,setErr]=useState('');
+ const guardar=()=>{try{const m=JSON.parse(txt);const r=loadRegs();r[activeReg]={...(r[activeReg]||{nombre:activeReg}),meta:m};saveRegs(r);setErr('Guardado ✓');onChanged&&onChanged()}catch(e){setErr('JSON inválido: '+e.message)}};
+ return(<div className="card"><h3>Editar meta de "{(cur&&cur.nombre)||activeReg}"</h3><p className="muted small">Lista de Pokémon del meta (nombre, tier, uso, rol, habilidad, moveset, manejo). Edita el JSON y guarda — se usará en el análisis de amenazas de esta regulación.</p>
+  <div className="row"><button className="primary" onClick={guardar}>Guardar</button>{err&&<span className="small muted">{err}</span>}</div>
+  <textarea style={{minHeight:340,marginTop:12,fontFamily:'monospace',fontSize:'.78rem'}} value={txt} onChange={e=>setTxt(e.target.value)}/></div>)}
+function MetaMB({team,activeReg,setActiveReg}){
+ const[tierFiltro,setTierFiltro]=useState('Todos');const[sub,setSub]=useState('meta');const[tick,setTick]=useState(0);
+ const regs=loadRegs();const meta=metaDe(activeReg);
+ const lista=meta.filter(p=>tierFiltro==='Todos'||p.tier===tierFiltro);
+ const nuevaReg=()=>{const nombre=prompt('Nombre de la nueva regulación (p.ej. Regulation N):');if(!nombre)return;const id=nombre.replace(/\s+/g,'-').toLowerCase();const r={...loadRegs(),[id]:{nombre,meta:JSON.parse(JSON.stringify(meta))}};saveRegs(r);setActiveReg(id);setTick(x=>x+1);};
+ const borrarReg=()=>{if(activeReg==='M-B'){alert('La regulación base M-B no se puede borrar.');return}if(!confirm('¿Borrar la regulación "'+activeReg+'"?'))return;const r=loadRegs();delete r[activeReg];saveRegs(r);setActiveReg('M-B');setTick(x=>x+1)};
+ return(<div>
+  <div className="card"><div className="spread"><h2 style={{margin:0}}>Meta</h2>
+   <div className="reg-bar"><label style={{margin:0}}>Regulación:</label><select value={activeReg} onChange={e=>setActiveReg(e.target.value)} style={{maxWidth:240}}>{Object.entries(regs).map(([id,r])=><option key={id} value={id}>{r.nombre}</option>)}</select><button className="small" onClick={nuevaReg}>+ Nueva</button><button className="small danger" onClick={borrarReg}>Borrar</button></div></div>
+   <div className="subtabs" style={{marginTop:12}}><button className={sub==='meta'?'active':''} onClick={()=>setSub('meta')}>Tier list</button><button className={sub==='reg'?'active':''} onClick={()=>setSub('reg')}>Editar meta</button><button className={sub==='champ'?'active':''} onClick={()=>setSub('champ')}>Champions DB</button><button className={sub==='wikidex'?'active':''} onClick={()=>setSub('wikidex')}>WikiDex</button></div>
+  </div>
+  {sub==='champ'&&<ChampionsEditor/>}
+  {sub==='wikidex'&&<WikiDexLookup/>}
+  {sub==='reg'&&<MetaEditor key={activeReg+tick} activeReg={activeReg} onChanged={()=>setTick(x=>x+1)}/>}
+  {sub==='meta'&&<>
+  <div className="card"><div className="spread"><p className="muted small" style={{margin:0}}>{(regs[activeReg]&&regs[activeReg].nombre)||activeReg}. Amenaza calculada contra tu equipo activo ({team.nombre}).</p>
+   <div className="row"><button className={tierFiltro==='Todos'?'primary':''} onClick={()=>setTierFiltro('Todos')}>Todos</button>{TIERS.map(t=><button key={t} className={tierFiltro===t?'primary':''} onClick={()=>setTierFiltro(t)}>Tier {t}</button>)}</div></div></div>
+  {lista.length===0&&<div className="empty">Esta regulación no tiene Pokémon en el meta. Usa "Editar meta" para añadirlos.</div>}
+  {lista.map(p=>{const nivel=amenazaMeta(p.nombre,team);return(
+   <Expandable key={p.nombre} title={<span style={{display:'inline-flex',gap:8,alignItems:'center'}}><span className={'badge tier tier-'+p.tier}>{p.tier}</span>{p.nombre}<span className="muted small">· {p.uso}% uso</span></span>} right={amenazaBadge(nivel)}>
+    <div className="grid-2">
+     <div><p><strong>Rol en el meta:</strong> {p.rol}</p><p><strong>Habilidad:</strong> {p.habilidad}</p><p><strong>Moveset estándar:</strong> {p.moveset}</p></div>
+     <div><p><strong>Amenaza a tu equipo:</strong> {nivel}</p><p><strong>Cómo manejarlo:</strong></p><div className="notice ok small">{p.manejo}</div></div>
+    </div><a className="wd-link" href={wikidexUrl(p.nombre)} target="_blank" rel="noopener">Ver {p.nombre} en WikiDex ↗</a></Expandable>)})}
+  </>}
+ </div>)}
+
+/* ===================== APP ===================== */
+const TABS=[{id:'equipos',label:'Mis Equipos'},{id:'rivales',label:'Rivales'},{id:'analisis',label:'Análisis'},{id:'cerebro',label:'Rotom-Calculadora'},{id:'meta',label:'Meta'}];
+function App(){
+ const[tab,setTab]=useState('equipos');
+ const[theme,setTheme]=useState(()=>read(K.theme,'dark'));
+ const[teams,setTeams]=useState(()=>read(K.teams,[]));
+ const[activeId,setActiveId]=useState(()=>read(K.activeTeam,null));
+ const[rivals,setRivals]=useState(()=>read(K.rivals,[]));
+ const[preloadRival,setPreloadRival]=useState(null);
+ const[pokeList,setPokeList]=useState(()=>read('pokeapi_pokemon_list',[]));
+ const[activeReg,setActiveReg]=useState(()=>loadActiveReg());
+ useEffect(()=>{saveActiveReg(activeReg)},[activeReg]);
+ useEffect(()=>{document.documentElement.setAttribute('data-theme',theme);writeLS(K.theme,theme)},[theme]);
+ useEffect(()=>{writeLS(K.teams,teams)},[teams]);
+ useEffect(()=>{writeLS(K.activeTeam,activeId)},[activeId]);
+ useEffect(()=>{writeLS(K.rivals,rivals)},[rivals]);
+ useEffect(()=>{fetchPokemonList().then(setPokeList)},[]);
+ useEffect(()=>{if(teams.length&&!teams.find(t=>t.id===activeId))setActiveId(teams[0].id)},[teams,activeId]);
+ const activeTeam=teams.find(t=>t.id===activeId)||teams[0]||{id:null,nombre:'—',slots:[]};
+ const analizarRival=rival=>{setPreloadRival(rival);setTab('analisis')};
+ return(<div className="app">
+  <div className="topbar"><div className="brand"><div className="logo">VGC</div><div><h1 style={{margin:0}}>VGC Calculator <span className="muted small">Fase 2</span></h1><small>{((loadRegs()[activeReg]||{}).nombre)||activeReg} · Equipo activo: {activeTeam.nombre} · {pokeList.length?pokeList.length+' Pokémon en autocompletado':'cargando lista…'}</small></div></div>
+   <div className="row">{window.__sbSession&&<span className="muted small" title="Sesión iniciada">{window.__sbSession.user.email}</span>}{window.__sbSession&&<button className="ghost" onClick={()=>window.__sb.auth.signOut()}>Cerrar sesión</button>}<button className="ghost" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?'Modo claro':'Modo oscuro'}</button></div></div>
+  <div className="tabs">{TABS.map(t=><button key={t.id} className={tab===t.id?'active':''} onClick={()=>setTab(t.id)}>{t.label}</button>)}</div>
+  {tab==='equipos'&&<MisEquipos teams={teams} setTeams={setTeams} activeId={activeId} setActiveId={setActiveId} pokeList={pokeList}/>}
+  {tab==='rivales'&&<Rivales rivals={rivals} setRivals={setRivals} onAnalizar={analizarRival} pokeList={pokeList}/>}
+  {tab==='analisis'&&<Analisis team={activeTeam} teams={teams} rivals={rivals} preload={preloadRival} clearPreload={()=>setPreloadRival(null)} pokeList={pokeList} activeReg={activeReg} setActiveReg={setActiveReg}/>}
+  {tab==='cerebro'&&<Cerebro team={activeTeam} rivals={rivals} setRivals={setRivals} pokeList={pokeList}/>}
+  {tab==='meta'&&<MetaMB team={activeTeam} activeReg={activeReg} setActiveReg={setActiveReg}/>}
+ </div>)}
+
+function Login(){const[email,setEmail]=useState('');const[pass,setPass]=useState('');const[msg,setMsg]=useState('');const[busy,setBusy]=useState(false);
+ const entrar=async()=>{if(!email||!pass){setMsg('Escribe email y contraseña.');return}setBusy(true);setMsg('');const r=await window.__sb.auth.signInWithPassword({email:email.trim(),password:pass});setBusy(false);if(r.error)setMsg('Error: '+r.error.message)};
+ const registrar=async()=>{if(!email||!pass){setMsg('Escribe email y contraseña.');return}setBusy(true);setMsg('');const r=await window.__sb.auth.signUp({email:email.trim(),password:pass});setBusy(false);if(r.error)setMsg('Error: '+r.error.message);else if(r.data&&r.data.session)setMsg('¡Cuenta creada y sesión iniciada!');else setMsg('Cuenta creada. Confirma tu correo y pulsa Entrar (o desactiva "Confirm email" en Supabase para entrar al instante).')};
+ return(<div className="app">
+  <div className="topbar"><div className="brand"><div className="logo">VGC</div><div><h1 style={{margin:0}}>VGC Calculator <span className="muted small">Fase 2</span></h1><small>Inicia sesión para acceder a tus datos desde cualquier computadora</small></div></div></div>
+  <div className="card" style={{maxWidth:440,margin:'40px auto'}}><h2 style={{marginTop:0}}>Iniciar sesión</h2><p className="muted small">Tus equipos, rivales, meta y lecturas se guardan en tu cuenta y los abres desde cualquier PC.</p>
+   <Field label="Email"><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@correo.com"/></Field>
+   <div style={{marginTop:8}}><Field label="Contraseña"><input type="password" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')entrar()}} placeholder="mínimo 6 caracteres"/></Field></div>
+   <div className="row" style={{marginTop:14}}><button className="primary" disabled={busy} onClick={entrar}>{busy?'…':'Entrar'}</button><button disabled={busy} onClick={registrar}>Crear cuenta</button></div>
+   {msg&&<p className="small" style={{marginTop:10}}>{msg}</p>}</div></div>)}
+function Root(){const[session,setSession]=useState(undefined);
+ useEffect(()=>{if(!SUPA_OK){setSession(null);return}let on=true,settled=false;
+  const finish=s=>{if(!on||settled)return;settled=true;window.__sbSession=s||null;setSession(s||null)};
+  const withTO=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>null),new Promise(res=>setTimeout(()=>res('__to__'),ms))]);
+  withTO(window.__sb.auth.getSession().then(r=>r&&r.data&&r.data.session),4000).then(async s=>{if(s==='__to__'){finish(null);return}window.__sbSession=s||null;if(s)await withTO(loadCloud(s),4000);finish(s||null)});
+  const sub=window.__sb.auth.onAuthStateChange(async(_e,s)=>{window.__sbSession=s||null;if(s){await withTO(loadCloud(s),4000);if(on){settled=true;setSession(s)}}else if(on){settled=true;setSession(null)}});
+  return()=>{on=false;try{sub.data.subscription.unsubscribe()}catch(e){}}},[]);
+ if(!SUPA_OK)return <App/>;
+ if(session===undefined)return(<div className="app"><p className="muted" style={{textAlign:'center',marginTop:90}}>Cargando…</p></div>);
+ if(!session)return <Login/>;
+ return <App key={session.user.id}/>}
+ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
+</script>
+</body>
+</html>
