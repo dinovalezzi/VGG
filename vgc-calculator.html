@@ -28,6 +28,19 @@ label{font-size:.78rem;color:var(--text-dim);display:block;margin-bottom:.2em}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);margin-bottom:18px}
 .tabs button{border:none;background:transparent;border-bottom:2px solid transparent;border-radius:0;padding:.7em 1em;color:var(--text-dim);font-weight:600}
 .tabs button:hover{color:var(--text)}.tabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start;min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px;padding:16px 12px;border-right:1px solid var(--border);background:var(--bg-2);box-sizing:border-box}
+.brand-side{display:flex;align-items:center;gap:10px;padding:2px 6px 12px;border-bottom:1px solid var(--border);margin-bottom:4px}
+.side-nav{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0}
+.side-nav button{display:flex;align-items:center;gap:10px;border:none;background:transparent;color:var(--text-dim);font-weight:600;padding:.62em .7em;border-radius:9px;text-align:left;width:100%;cursor:pointer}
+.side-nav button:hover{background:var(--bg-3);color:var(--text)}
+.side-nav button.active{background:var(--accent);color:#fff}
+.side-nav .ic{font-size:1.05rem;width:22px;text-align:center;flex:0 0 auto}
+.side-foot{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);padding-top:10px}
+.side-foot .email{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.main{padding:18px 24px 64px;width:100%;max-width:1240px;box-sizing:border-box}
+.main-head{margin-bottom:16px}
+@media (max-width:820px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:column;border-right:none;border-bottom:1px solid var(--border)}.side-nav{flex-direction:row;flex-wrap:wrap;gap:6px}.side-nav button{width:auto;flex:0 0 auto}.side-foot{flex-direction:row;flex-wrap:wrap;align-items:center}.side-foot .email{flex:1 1 100%}.main{padding:16px}}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .spread{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -397,6 +410,8 @@ function itemMod(it){if(!it)return 1;return ITEM_MODS[it.toLowerCase().trim()]||
 const VGC_ITEMS=[{es:'Restos',slug:'leftovers'},{es:'Vidasfera',slug:'life-orb'},{es:'Cinta Elegida',slug:'choice-band'},{es:'Gafas Elegidas',slug:'choice-specs'},{es:'Pañuelo Elegido',slug:'choice-scarf'},{es:'Banda Focus',slug:'focus-sash'},{es:'Chaleco Asalto',slug:'assault-vest'},{es:'Baya Aranja',slug:'sitrus-berry'},{es:'Baya Ziuela',slug:'lum-berry'},{es:'Mineral Evolutivo',slug:'eviolite'},{es:'Casco Dentado',slug:'rocky-helmet'},{es:'Gafas Protectoras',slug:'safety-goggles'},{es:'Capa Furtiva',slug:'covert-cloak'},{es:'Seguro Debilidad',slug:'weakness-policy'},{es:'Amuleto Puro',slug:'clear-amulet'},{es:'Energía Potenciadora',slug:'booster-energy'},{es:'Hierba Mental',slug:'mental-herb'},{es:'Lupa',slug:'wide-lens'},{es:'Garra Rápida',slug:'quick-claw'},{es:'Concha Campana',slug:'shell-bell'},{es:'Globo Helio',slug:'air-balloon'},{es:'Bola Férrea',slug:'iron-ball'},{es:'Spray Bucal',slug:'throat-spray'},{es:'Dados Trucados',slug:'loaded-dice'},{es:'Carbón',slug:'charcoal'},{es:'Imán',slug:'magnet'},{es:'Semilla Milagro',slug:'miracle-seed'},{es:'Agua Mística',slug:'mystic-water'},{es:'Pico Afilado',slug:'sharp-beak'},{es:'Punta Aguda',slug:'poison-barb'},{es:'Roca Calor',slug:'heat-rock'},{es:'Roca Lluvia',slug:'damp-rock'},{es:'Roca Helada',slug:'icy-rock'},{es:'Roca Suave',slug:'smooth-rock'},{es:'Refractáctil',slug:'light-clay'},{es:'Toxiesfera',slug:'toxic-orb'},{es:'Llamasfera',slug:'flame-orb'},{es:'Cinta Fuerza',slug:'muscle-band'},{es:'Lentes Especiales',slug:'wise-glasses'},{es:'Botón Escape',slug:'eject-button'},{es:'Cápsula Escape',slug:'eject-pack'},{es:'Hierba Reflejo',slug:'mirror-herb'},{es:'Hierba Única',slug:'power-herb'}];
 const ITEM_DESC={'leftovers':'Restaura 1/16 de los PS máximos al final de cada turno.','life-orb':'+30% de daño, pero el portador pierde 10% de sus PS al atacar.','choice-band':'+50% de Ataque, pero solo puede usar un mismo movimiento.','choice-specs':'+50% de Ataque Especial, pero solo un mismo movimiento.','choice-scarf':'+50% de Velocidad, pero solo un mismo movimiento.','focus-sash':'A PS máximos, sobrevive a un golpe letal con 1 PS. Un solo uso.','assault-vest':'+50% de Defensa Especial, pero no permite movimientos de estado.','sitrus-berry':'Restaura 25% de PS al bajar de la mitad. Un solo uso.','lum-berry':'Cura cualquier problema de estado. Un solo uso.','eviolite':'+50% Def y Def. Esp. a Pokémon que todavía evolucionan.','rocky-helmet':'Daña 1/6 de PS al rival que ataque con contacto.','safety-goggles':'Inmune al daño por clima y a polvos/esporas (Somnífero, etc.).','covert-cloak':'Anula los efectos secundarios de los ataques rivales.','weakness-policy':'Al recibir un golpe superefectivo, sube mucho Ataque y At. Esp.','clear-amulet':'Impide que los rivales bajen tus características.','booster-energy':'Activa Protosíntesis/Quark sin clima ni campo. Un solo uso.','mental-herb':'Cura Mofa/Encanto/Deseo Oculto. Un solo uso.','wide-lens':'+10% de precisión a los movimientos del portador.','quick-claw':'20% de probabilidad de atacar primero en su turno.','shell-bell':'Recupera 1/8 del daño que inflige.','air-balloon':'Inmune a Tierra hasta recibir un golpe; entonces se rompe.','iron-ball':'Reduce a la mitad la Velocidad; el portador pasa a ser afectado por Tierra.','throat-spray':'Sube el At. Especial al usar un movimiento de sonido. Un uso.','loaded-dice':'Los ataques multigolpe pegan al menos 4 veces.','charcoal':'+20% a los movimientos de tipo Fuego.','magnet':'+20% a los movimientos de tipo Eléctrico.','miracle-seed':'+20% a los movimientos de tipo Planta.','mystic-water':'+20% a los movimientos de tipo Agua.','sharp-beak':'+20% a los movimientos de tipo Volador.','poison-barb':'+20% a los movimientos de tipo Veneno.','heat-rock':'El Sol dura 8 turnos en vez de 5.','damp-rock':'La Lluvia dura 8 turnos en vez de 5.','icy-rock':'La Nieve dura 8 turnos en vez de 5.','smooth-rock':'La Tormenta de Arena dura 8 turnos en vez de 5.','light-clay':'Reflejo y Pantalla Luz duran 8 turnos en vez de 5.','toxic-orb':'Envenena gravemente al portador al final del turno.','flame-orb':'Quema al portador al final del turno.','muscle-band':'+10% a los movimientos físicos.','wise-glasses':'+10% a los movimientos especiales.','eject-button':'Al recibir un golpe, cambia al portador por otro. Un solo uso.','eject-pack':'Al bajarle una característica, obliga a cambiar al portador. Un uso.','mirror-herb':'Copia las subidas de estadísticas de los rivales. Un uso.','power-herb':'Ejecuta al instante un ataque que requiere carga. Un solo uso.'};
 function itemNorm(s){return(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
+const MEGA_STONES=[{es:'Abomasnowita',slug:'abomasite'},{es:'Absolita',slug:'absolite'},{es:'Aerodactylita',slug:'aerodactylite'},{es:'Aggronita',slug:'aggronite'},{es:'Alakazamita',slug:'alakazite'},{es:'Altarianita',slug:'altarianite'},{es:'Ampharosita',slug:'ampharosite'},{es:'Audinita',slug:'audinite'},{es:'Banettita',slug:'banettite'},{es:'Beedrillita',slug:'beedrillite'},{es:'Blastoisita',slug:'blastoisinite'},{es:'Blazikenita',slug:'blazikenite'},{es:'Cameruptita',slug:'cameruptite'},{es:'Charizardita X',slug:'charizardite-x'},{es:'Charizardita Y',slug:'charizardite-y'},{es:'Diancita',slug:'diancite'},{es:'Galladita',slug:'galladite'},{es:'Garchompita',slug:'garchompite'},{es:'Gardevoirita',slug:'gardevoirite'},{es:'Gengarita',slug:'gengarite'},{es:'Glalita',slug:'glalitite'},{es:'Gyaradosita',slug:'gyaradosite'},{es:'Heracrossita',slug:'heracronite'},{es:'Houndoomita',slug:'houndoominite'},{es:'Kangaskhanita',slug:'kangaskhanite'},{es:'Latiasita',slug:'latiasite'},{es:'Latiosita',slug:'latiosite'},{es:'Lopunnita',slug:'lopunnite'},{es:'Lucarita',slug:'lucarionite'},{es:'Manectricita',slug:'manectite'},{es:'Mawilita',slug:'mawilite'},{es:'Medichamita',slug:'medichamite'},{es:'Metagrossita',slug:'metagrossite'},{es:'Mewtwoita X',slug:'mewtwonite-x'},{es:'Mewtwoita Y',slug:'mewtwonite-y'},{es:'Pidgeotita',slug:'pidgeotite'},{es:'Pinsirita',slug:'pinsirite'},{es:'Sablenita',slug:'sablenite'},{es:'Salamencita',slug:'salamencite'},{es:'Sceptilita',slug:'sceptilite'},{es:'Scizorita',slug:'scizorite'},{es:'Sharpedonita',slug:'sharpedonite'},{es:'Slowbronita',slug:'slowbronite'},{es:'Steelixita',slug:'steelixite'},{es:'Swampertita',slug:'swampertite'},{es:'Tyranitarita',slug:'tyranitarite'},{es:'Venusaurita',slug:'venusaurite'}];
+MEGA_STONES.forEach(m=>{VGC_ITEMS.push(m);if(!ITEM_DESC[m.slug])ITEM_DESC[m.slug]='Mega Piedra: permite la Megaevolución del Pokémon compatible (una vez por combate). Escribe el nombre del Pokémon para encontrarla.';});
 const ITEM_BY_ES={};VGC_ITEMS.forEach(it=>{ITEM_BY_ES[itemNorm(it.es)]=it});
 function itemDescOf(es){const s=itemSlug(es);return s?ITEM_DESC[s]:null}
 function itemSlug(es){const it=ITEM_BY_ES[itemNorm(es)];return it?it.slug:null}
@@ -951,7 +966,7 @@ function MisEquipos({teams,setTeams,activeId,setActiveId,pokeList}){
  const hoverProps=mons=>({onMouseEnter:()=>setHot(mons||[]),onMouseLeave:()=>setHot([])});
  const TABS=[['reglas','Reglas'],['sinergias','Sinergias'],['vent','Ventajas y desventajas'],['teams','Teams']];
  return(<div>
-  <div className="card"><div className="spread"><h2 style={{margin:0}}>Mis Equipos</h2><button className="primary" onClick={crearEquipo}>+ Nuevo equipo</button></div>
+  <div className="card"><div className="spread"><h2 style={{margin:0}}>{t('nav_equipos')}</h2><button className="primary" onClick={crearEquipo}>{t('newTeam')}</button></div>
    <div className="row" style={{marginTop:12}}>{teams.map(t=><button key={t.id} className={t.id===editId?'primary':''} onClick={()=>setEditId(t.id)}>{t.nombre}{t.id===activeId?' ★':''}</button>)}</div></div>
   <div className="card"><div className="spread"><Field label="Nombre del equipo"><input value={team.nombre} onChange={e=>updateTeam({...team,nombre:e.target.value})} style={{maxWidth:320}}/></Field>
    <div className="row">{team.id===activeId?<span className="badge ok">★ Equipo activo</span>:<button onClick={()=>setActiveId(team.id)}>Marcar como activo</button>}<button className="ghost" onClick={limpiarSlots}>Vaciar slots</button><button className="danger" onClick={()=>eliminarEquipo(team.id)}>Eliminar</button></div></div>
@@ -1042,7 +1057,7 @@ function Rivales({rivals,setRivals,onAnalizar,pokeList}){
   {rivals.length>0&&<div className="card"><h3>Conocimiento aprendido (de batallas reales)</h3><p className="muted small">La app aprende de cada rival que guardas: qué arquetipos enfrentas y qué Pokémon dominan tu meta local.</p>
    {kn.byArch.length>0&&<div style={{marginBottom:10}}>{kn.byArch.map((a,i)=><div className="knowledge-row" key={i}><span className="arch-badge">{a.tipo}</span><span className="muted">{a.v}V–{a.d}D · {a.total} combate(s)</span></div>)}</div>}
    {kn.topPokes.length>0&&<div><strong className="small">Pokémon rivales más vistos:</strong><div style={{marginTop:6}}>{kn.topPokes.map((p,i)=><span className="pill" key={i}>{p.n} ×{p.c}</span>)}</div></div>}</div>}
-  <div className="card"><div className="spread"><h2 style={{margin:0}}>Rivales guardados</h2><button className="primary" onClick={crear}>+ Nuevo rival</button></div>
+  <div className="card"><div className="spread"><h2 style={{margin:0}}>{t('savedRivals')}</h2><button className="primary" onClick={crear}>{t('newRival')}</button></div>
    {rivals.length>0&&<div className="row" style={{marginTop:12,flexWrap:'wrap',alignItems:'center'}}>
     <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por apodo o Pokémon…" style={{maxWidth:280}}/>
     <select value={orden} onChange={e=>setOrden(e.target.value)}><option value="">Orden: por defecto</option><option value="fecha">Más recientes primero</option><option value="resultado">Por resultado</option></select>
@@ -1329,10 +1344,23 @@ function Dex({pokeList}){
   </div>
  </div></div>)}
 /* ===================== APP ===================== */
-const TABS=[{id:'equipos',label:'Mis Equipos'},{id:'rivales',label:'Rivales'},{id:'analisis',label:'Análisis'},{id:'cerebro',label:'Rotom-Calculadora'},{id:'meta',label:'Meta'},{id:'dex',label:'DEX'}];
+/* ===================== i18n (interfaz — se amplía por fases) ===================== */
+const I18N={
+ es:{light:'Modo claro',dark:'Modo oscuro',signout:'Cerrar sesión',activeTeam:'Equipo activo',pokeAutocomplete:'Pokémon en autocompletado',loadingList:'cargando lista…',
+  nav_equipos:'Mis Equipos',nav_rivales:'Rivales',nav_analisis:'Análisis',nav_cerebro:'Rotom-Calculadora',nav_meta:'Meta',nav_dex:'DEX',
+  newTeam:'+ Nuevo equipo',newRival:'+ Nuevo rival',savedRivals:'Rivales guardados'},
+ en:{light:'Light mode',dark:'Dark mode',signout:'Sign out',activeTeam:'Active team',pokeAutocomplete:'Pokémon in autocomplete',loadingList:'loading list…',
+  nav_equipos:'My Teams',nav_rivales:'Rivals',nav_analisis:'Analysis',nav_cerebro:'Rotom Calc',nav_meta:'Meta',nav_dex:'DEX',
+  newTeam:'+ New team',newRival:'+ New rival',savedRivals:'Saved rivals'}
+};
+let CUR_LANG=(function(){try{return localStorage.getItem('vgc_lang')||'es'}catch(e){return 'es'}})();
+function t(k){const d=I18N[CUR_LANG]||I18N.es;return (d&&d[k]!=null)?d[k]:(I18N.es[k]!=null?I18N.es[k]:k);}
+const TABS=[{id:'equipos',label:'Mis Equipos',icon:'🧩'},{id:'rivales',label:'Rivales',icon:'⚔️'},{id:'analisis',label:'Análisis',icon:'📊'},{id:'cerebro',label:'Rotom-Calculadora',icon:'🔮'},{id:'meta',label:'Meta',icon:'🏆'},{id:'dex',label:'DEX',icon:'📕'}];
 function App(){
  const[tab,setTab]=useState('equipos');
  const[theme,setTheme]=useState(()=>read(K.theme,'dark'));
+ const[lang,setLang]=useState(CUR_LANG);
+ const setLangBoth=v=>{CUR_LANG=v;try{localStorage.setItem('vgc_lang',v)}catch(e){}setLang(v)};
  const[teams,setTeams]=useState(()=>read(K.teams,[]));
  const[activeId,setActiveId]=useState(()=>read(K.activeTeam,null));
  const[rivals,setRivals]=useState(()=>read(K.rivals,[]));
@@ -1348,16 +1376,28 @@ function App(){
  useEffect(()=>{if(teams.length&&!teams.find(t=>t.id===activeId))setActiveId(teams[0].id)},[teams,activeId]);
  const activeTeam=teams.find(t=>t.id===activeId)||teams[0]||{id:null,nombre:'—',slots:[]};
  const analizarRival=rival=>{setPreloadRival(rival);setTab('analisis')};
- return(<div className="app">
-  <div className="topbar"><div className="brand"><div className="logo">VGC</div><div><h1 style={{margin:0}}>VGC Calculator <span className="muted small">Fase 2</span></h1><small>{((loadRegs()[activeReg]||{}).nombre)||activeReg} · Equipo activo: {activeTeam.nombre} · {pokeList.length?pokeList.length+' Pokémon en autocompletado':'cargando lista…'}</small></div></div>
-   <div className="row">{window.__sbSession&&<span className="muted small" title="Sesión iniciada">{window.__sbSession.user.email}</span>}{window.__sbSession&&<button className="ghost" onClick={()=>window.__sb.auth.signOut()}>Cerrar sesión</button>}<button className="ghost" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?'Modo claro':'Modo oscuro'}</button></div></div>
-  <div className="tabs">{TABS.map(t=><button key={t.id} className={tab===t.id?'active':''} onClick={()=>setTab(t.id)}>{t.label}</button>)}</div>
+ return(<div className="shell" key={lang}>
+  <aside className="sidebar">
+   <div className="brand-side"><div className="logo">VGC</div><div><div style={{fontWeight:800,lineHeight:1.1}}>VGC Calc</div><small className="muted">Fase 2</small></div></div>
+   <nav className="side-nav">{TABS.map(tb=><button key={tb.id} className={tab===tb.id?'active':''} onClick={()=>setTab(tb.id)}><span className="ic">{tb.icon}</span><span className="lbl">{t('nav_'+tb.id)}</span></button>)}</nav>
+   <div className="side-foot">
+    {window.__sbSession&&<span className="muted small email" title="Sesión iniciada">{window.__sbSession.user.email}</span>}
+    <div className="row">
+     <button className="ghost small" onClick={()=>setLangBoth(lang==='es'?'en':'es')} title="Idioma / Language">{lang==='es'?'🇬🇧 EN':'🇪🇸 ES'}</button>
+     <button className="ghost small" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?t('light'):t('dark')}</button>
+    </div>
+    {window.__sbSession&&<button className="ghost small" onClick={()=>window.__sb.auth.signOut()}>{t('signout')}</button>}
+   </div>
+  </aside>
+  <main className="main">
+   <div className="main-head"><small className="muted">{((loadRegs()[activeReg]||{}).nombre)||activeReg} · {t('activeTeam')}: {activeTeam.nombre} · {pokeList.length?pokeList.length+' '+t('pokeAutocomplete'):t('loadingList')}</small></div>
   {tab==='equipos'&&<MisEquipos teams={teams} setTeams={setTeams} activeId={activeId} setActiveId={setActiveId} pokeList={pokeList}/>}
   {tab==='rivales'&&<Rivales rivals={rivals} setRivals={setRivals} onAnalizar={analizarRival} pokeList={pokeList}/>}
   {tab==='analisis'&&<Analisis team={activeTeam} teams={teams} rivals={rivals} setRivals={setRivals} preload={preloadRival} clearPreload={()=>setPreloadRival(null)} pokeList={pokeList} activeReg={activeReg} setActiveReg={setActiveReg}/>}
   {tab==='cerebro'&&<Cerebro team={activeTeam} rivals={rivals} setRivals={setRivals} pokeList={pokeList}/>}
   {tab==='meta'&&<MetaMB team={activeTeam} activeReg={activeReg} setActiveReg={setActiveReg}/>}
   {tab==='dex'&&<Dex pokeList={pokeList}/>}
+  </main>
  </div>)}
 
 function Login(){const[email,setEmail]=useState('');const[pass,setPass]=useState('');const[msg,setMsg]=useState('');const[busy,setBusy]=useState(false);
