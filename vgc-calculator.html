@@ -146,9 +146,26 @@ table.meta th{color:var(--text-dim);font-weight:600}
 .type-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .type-cell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:7px;border:1px solid var(--border);font-size:.72rem}
 .type-cell b{font-size:.95rem}
-.type-cell.ok{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
-.type-cell.warn{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
-.type-cell.bad{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
+.type-cell{background:var(--bg-2)}
+.type-cell.ok b{color:var(--ok)}
+.type-cell.warn b{color:var(--warn)}
+.type-cell.bad b{color:var(--bad)}
+.tbadge{display:inline-flex;align-items:center;justify-content:center;padding:.14em .5em;border-radius:6px;color:#fff;font-weight:700;font-size:.7rem;text-shadow:0 1px 1px rgba(0,0,0,.3);white-space:nowrap;line-height:1.5}
+.side-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.side-panel{position:sticky;top:12px}
+.side-panel .type-grid{grid-template-columns:repeat(3,1fr)}
+.side-panel .card{margin-bottom:12px}
+.rival-list{display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow-y:auto;margin-top:4px}
+.rival-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg-2);cursor:pointer;text-align:left;width:100%;color:var(--text)}
+.rival-row:hover{background:var(--bg-3)}
+.rival-row.on{border-color:var(--accent);background:var(--bg-3)}
+.rr-name{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr-sprites{display:flex;gap:1px;flex:0 0 auto}
+.vs-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:start;margin-bottom:16px}
+.vs-side{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.vs-mid{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.5rem;color:var(--accent);padding-top:26px}
+@media (max-width:820px){.vs-row{grid-template-columns:1fr}.vs-mid{padding:2px 0;font-size:1.1rem}}
+@media (max-width:980px){.side-layout{grid-template-columns:1fr}.side-panel{position:static}.side-panel .type-grid{grid-template-columns:repeat(6,1fr)}}
 .subtabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .subtabs button{border-radius:999px}
 .subtabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -302,6 +319,19 @@ function llevarDejar(team,activas){const scored=llenosDe(team).map(s=>{let score
  const llevar=scored.filter(x=>x.score>=0).sort((a,b)=>b.score-a.score).slice(0,4);
  return{llevar,dejar}}
 function aperturaRecomendada(a){if(a.defiant)return APERTURAS.beta;if(a.lluvia)return APERTURAS.gamma;if(a.sol)return APERTURAS.delta;if(a.tr)return APERTURAS.omega;if(a.cm)return APERTURAS.zeta;if(a.prankster)return APERTURAS.alpha;if(a.pivot)return APERTURAS.epsilon;return APERTURAS.alpha}
+function dinamicaIdeal(activas,team){const p=[];
+ if(activas.tr)p.push('controla el orden de velocidad con Sala de Truco (la suya o la tuya)');
+ else if(activas.lluvia)p.push('corta la Lluvia y castiga sus Aguas con Eléctrico/Planta');
+ else if(activas.sol)p.push('niega el Sol y presiona con Agua/Roca');
+ if(activas.prankster)p.push('ojo con Encore/pantallas de Prankster (Espejo Mágico ayuda)');
+ if(activas.defiant)p.push('evita Intimidación (alimenta Defiant/Contrary)');
+ if(activas.cm)p.push('mete presión rápida contra Canto Mortal');
+ const llenos=llenosDe(team);
+ if(llenos.some(s=>detectarRol(s).rol.startsWith('Setter TR')))p.push('tu win-con es establecer tu propia Sala de Truco');
+ if(llenos.some(s=>{const h=norm(s.habilidad);return h.includes('llovizna')||h.includes('sequía')||h.includes('nevada')||h.includes('arena')}))p.push('impón tu clima primero');
+ if(llenos.some(s=>slotMoves(s).some(m=>/pantalla|reflejo|velo/i.test(m))))p.push('coloca pantallas para asentar tu ofensiva');
+ if(!p.length)p.push('gana ventaja de tipos y protege tu condición de victoria');
+ return p.join(' · ');}
 function targetTurno1(nombres){const limpios=nombres.map(n=>(n||'').trim()).filter(Boolean);const find=(...c)=>limpios.find(n=>c.some(x=>n.toLowerCase().includes(x.toLowerCase())));const targets=[];
  const clima=find('Pelipper','Politoed','Torkoal','Ninetales');if(clima)targets.push({nombre:clima,motivo:'Setter de clima — córtalo de raíz'});
  const redir=find('Sinistcha','Oranguru');if(redir)targets.push({nombre:redir,motivo:'Redirección rival'});
@@ -353,6 +383,9 @@ const ES_TO_EN={'Normal':'normal','Fuego':'fire','Agua':'water','Eléctrico':'el
 const EN_TO_ES={};for(const k in ES_TO_EN)EN_TO_ES[ES_TO_EN[k]]=k;
 const tEsEn=t=>ES_TO_EN[t]||(t||'').toLowerCase();
 const tEnEs=t=>EN_TO_ES[t]||t;
+const TYPE_COLORS={normal:'#9099a1',fire:'#ff9d55',water:'#4d90d5',electric:'#f4d23c',grass:'#63bc5a',ice:'#73cec0',fighting:'#ce4069',poison:'#aa6bc8',ground:'#d97746',flying:'#8fa8dd',psychic:'#f97176',bug:'#90c12c',rock:'#c7b78b',ghost:'#5269ac',dragon:'#0b6dc3',dark:'#5a5465',steel:'#5a8ea1',fairy:'#ec8fe6'};
+const TYPE_EN_NAMES={normal:'Normal',fire:'Fire',water:'Water',electric:'Electric',grass:'Grass',ice:'Ice',fighting:'Fighting',poison:'Poison',ground:'Ground',flying:'Flying',psychic:'Psychic',bug:'Bug',rock:'Rock',ghost:'Ghost',dragon:'Dragon',dark:'Dark',steel:'Steel',fairy:'Fairy'};
+function typeLabel(en){return (typeof CUR_LANG!=='undefined'&&CUR_LANG==='en')?(TYPE_EN_NAMES[en]||en):(EN_TO_ES[en]||en);}
 const CHART_EN={normal:{se:[],nve:['rock','steel'],no:['ghost']},fire:{se:['grass','ice','bug','steel'],nve:['fire','water','rock','dragon'],no:[]},water:{se:['fire','ground','rock'],nve:['water','grass','dragon'],no:[]},electric:{se:['water','flying'],nve:['electric','grass','dragon'],no:['ground']},grass:{se:['water','ground','rock'],nve:['fire','grass','poison','flying','bug','dragon','steel'],no:[]},ice:{se:['grass','ground','flying','dragon'],nve:['fire','water','ice','steel'],no:[]},fighting:{se:['normal','ice','rock','dark','steel'],nve:['poison','flying','psychic','bug','fairy'],no:['ghost']},poison:{se:['grass','fairy'],nve:['poison','ground','rock','ghost'],no:['steel']},ground:{se:['fire','electric','poison','rock','steel'],nve:['grass','bug'],no:['flying']},flying:{se:['grass','fighting','bug'],nve:['electric','rock','steel'],no:[]},psychic:{se:['fighting','poison'],nve:['psychic','steel'],no:['dark']},bug:{se:['grass','psychic','dark'],nve:['fire','fighting','poison','flying','ghost','steel','fairy'],no:[]},rock:{se:['fire','ice','flying','bug'],nve:['fighting','ground','steel'],no:[]},ghost:{se:['psychic','ghost'],nve:['dark'],no:['normal']},dragon:{se:['dragon'],nve:['steel'],no:['fairy']},dark:{se:['psychic','ghost'],nve:['fighting','dark','fairy'],no:[]},steel:{se:['ice','rock','fairy'],nve:['fire','water','electric','steel'],no:[]},fairy:{se:['fighting','dragon','dark'],nve:['fire','poison','steel'],no:[]}};
 function effEN(moveType,defTypes){const c=CHART_EN[moveType];if(!c)return 1;let m=1;for(const d of(defTypes||[])){if(c.no.includes(d))m*=0;else if(c.se.includes(d))m*=2;else if(c.nve.includes(d))m*=.5}return m}
 
@@ -389,6 +422,18 @@ async function fetchPokemon(name){const slug=(name||'').toLowerCase().trim().rep
  if(!data){try{const r=await fetch('https://pokeapi.co/api/v2/pokemon/'+slug);if(!r.ok)throw 0;const raw=await r.json();data=normalizePoke(raw);writeLS(ck,data)}catch(e){if(champ)return{slug,stats:{ps:0,atk:0,def:0,spa:0,spd:0,vel:0},types:champ.types||[],abilities:champ.ability?[champ.ability]:[],sprite:null,source:'champions',championsNote:champ.description};return{slug,error:true,source:'manual'}}}
  if(champ){data={...data,source:'champions'};if(champ.types)data.types=champ.types;if(champ.ability)data.abilities=[champ.ability,...(data.abilities||[])];if(champ.statsModifier){data.stats={...data.stats};for(const k in champ.statsModifier)if(data.stats[k]!=null)data.stats[k]+=champ.statsModifier[k]}if(champ.description)data.championsNote=champ.description}
  return data}
+const _formCache={};
+async function fetchForms(name){const slug=(name||'').toLowerCase().trim().replace(/\s+/g,'-');if(!slug)return[];
+ if(_formCache[slug])return _formCache[slug];
+ const cached=read('pokeapi_forms_'+slug,null);if(cached){_formCache[slug]=cached;return cached;}
+ try{const r=await fetch('https://pokeapi.co/api/v2/pokemon/'+slug);if(!r.ok)throw 0;const p=await r.json();const spUrl=p.species&&p.species.url;if(!spUrl)throw 0;
+  const rs=await fetch(spUrl);if(!rs.ok)throw 0;const s=await rs.json();
+  const vars=(s.varieties||[]).map(v=>v.pokemon&&v.pokemon.name).filter(Boolean);const out=vars.length?vars:[slug];
+  writeLS('pokeapi_forms_'+slug,out);_formCache[slug]=out;
+  // cachear también bajo cada variante para no re-consultar
+  out.forEach(v=>{if(!_formCache[v]){_formCache[v]=out;writeLS('pokeapi_forms_'+v,out)}});
+  return out;
+ }catch(e){return[slug];}}
 
 /* ===================== FASE 2 — MOVES DB (poder/tipo) ===================== */
 const MOVES_DB={'surf':{power:90,type:'water',category:'special'},'rayo de hielo':{power:90,type:'ice',category:'special'},'flash cañón':{power:80,type:'steel',category:'special'},'brillo mágico':{power:80,type:'fairy',category:'special'},'fuerza psíquica':{power:80,type:'psychic',category:'special'},'patada ígnea':{power:85,type:'fire',category:'physical'},'sorpresa':{power:40,type:'normal',category:'physical'},'terremoto':{power:100,type:'ground',category:'physical'},'romperocas':{power:40,type:'fighting',category:'physical'},'fuerza bruta':{power:120,type:'fighting',category:'physical'},'trueno':{power:110,type:'electric',category:'special'},'rayo':{power:90,type:'electric',category:'special'},'voltio cambio':{power:70,type:'electric',category:'special'},'parábola':{power:65,type:'electric',category:'special'},'láser doble':{power:60,type:'normal',category:'special'},'chispazo':{power:80,type:'electric',category:'special'},'hidrobomba':{power:110,type:'water',category:'special'},'lanzallamas':{power:90,type:'fire',category:'special'},'energibola':{power:90,type:'grass',category:'special'},'roca afilada':{power:100,type:'rock',category:'physical'},'avalancha':{power:75,type:'rock',category:'physical'},'llamarada':{power:110,type:'fire',category:'special'}};
@@ -400,6 +445,23 @@ function slotTypesEN(slot){if(slot.base&&slot.base.types&&slot.base.types.length
 function moveTypesEN_ofSlot(slot){const set=new Set();for(const mv of slotMoves(slot)){const k=mv.trim();const sp=MOVE_TYPES[k];if(sp)set.add(tEsEn(sp));const md=moveData(k);if(md)set.add(md.type)}return[...set]}
 function teamCoverage(team){const members=llenosDe(team).map(s=>({moveTypes:moveTypesEN_ofSlot(s)}));const out={};for(const def of TYPES_EN){let c=0;for(const m of members)if(m.moveTypes.some(mt=>effEN(mt,[def])>=2))c++;out[def]={count:c,level:c>=2?'ok':c===1?'warn':'bad'}}return out}
 function teamWeaknesses(team){const members=llenosDe(team).map(s=>({types:slotTypesEN(s)}));const out={};for(const atk of TYPES_EN){let c=0;for(const m of members)if(effEN(atk,m.types)>=2)c++;out[atk]={count:c,level:c>=3?'bad':c===2?'warn':'ok'}}return out}
+function debilidadesMeta(team){const meta=metaDe(loadActiveReg())||[];const llenos=llenosDe(team);const myTypes=llenos.map(s=>slotTypesEN(s));const weak=teamWeaknesses(team);
+ const threats=[];
+ for(const m of meta){const mt=typesEN_ofName(m.nombre);const mv=new Set(mt);(m.moveset||'').split(',').forEach(x=>{const md=moveData(x.trim());if(md)mv.add(md.type)});
+  let hit=0;const which=[];for(let i=0;i<myTypes.length;i++){let se=false;for(const a of mv){if(effEN(a,myTypes[i])>=2){se=true;break}}if(se){hit++;which.push(llenos[i].nombre)}}
+  if(hit>=2)threats.push({nombre:m.nombre,tier:m.tier,uso:m.uso||0,hit,which,manejo:m.manejo});}
+ threats.sort((a,b)=>b.hit-a.hit||b.uso-a.uso);
+ const weak2=TYPES_EN.filter(t=>weak[t]&&weak[t].count>=2);const weak3=TYPES_EN.filter(t=>weak[t]&&weak[t].count>=3);
+ const arqs=[];
+ if(weak2.includes('water')||weak2.includes('electric'))arqs.push('Lluvia / Aguas ofensivas');
+ if(weak2.includes('fire')||weak2.includes('grass'))arqs.push('Sol / clima ofensivo');
+ if(weak2.includes('fighting')||weak2.includes('dark'))arqs.push('Hyper Offense físico (Lucha/Siniestro)');
+ if(weak2.includes('fairy')||weak2.includes('dragon'))arqs.push('Dragón / Hada control');
+ if(weak2.includes('ground'))arqs.push('Tierra spam (Terremoto)');
+ if(!arqs.length)arqs.push('Sin arquetipo dominante en tu contra — buena base defensiva');
+ const items=weak3.slice(0,3).map(t=>'Baya que reduce el daño de '+tEnEs(t)+' en tu pieza más frágil');
+ const metaTop=meta.slice().sort((a,b)=>(b.uso||0)-(a.uso||0)).slice(0,5);
+ return{threats:threats.slice(0,6),arqs,items,weak3:weak3.map(tEnEs),metaTop};}
 
 /* ===================== FASE 2 — DAÑO ===================== */
 const ITEM_MODS={'vidasfera':1.3,'banda elegida':1.5,'cinta elegida':1.5,'gafas elegidas':1.5,'carbón':1.2,'imán':1.2,'semilla milagro':1.2,'agua mística':1.2,'pico afilado':1.2,'punta aguda':1.2,'púas':1.2,'cascabel nácar':1.125};
@@ -790,18 +852,25 @@ function Cerebro({team,rivals,setRivals,pokeList}){
  const misMons=llenosDe(team).map(s=>({nombre:s.nombre,detalle:'@ '+(s.objeto||'sin objeto')+(((s.moves||[]).filter(Boolean).length)?(' · '+s.moves.filter(Boolean).join(', ')):'')}));
  const rivalLineas=(rivalSets||'').split('\n').map(l=>l.trim()).filter(Boolean);
  const rivMons=nombres.map(n=>(n||'').trim()).filter(Boolean).map(n=>{const ln=rivalLineas.find(l=>l.toLowerCase().includes(n.toLowerCase()));let det='';if(ln){det=ln.slice(ln.toLowerCase().indexOf(n.toLowerCase())+n.length).replace(/^\s*(con|@|:|,|-)\s*/i,'').trim()}return{nombre:n,detalle:det}});
- const entradaRival=(<>
-  <div className="card"><div className="spread"><h3 style={{margin:0}}>Equipo rival</h3>{rivals.length>0&&<Field label="Cargar rival guardado"><select value={sel} onChange={e=>cargar(e.target.value)} style={{minWidth:200}}><option value="">— Manual —</option>{rivals.map((r,i)=><option key={r.id} value={r.id}>{(r.apodo&&r.apodo.trim())||('Rival #'+(r.n||i+1))}</option>)}</select></Field>}</div>
-   <div className="fields" style={{marginTop:10}}>{nombres.map((n,i)=><div className="half" key={i}><Autocomplete value={n} onChange={v=>setN(i,v)} onPick={v=>setN(i,displayName(v))} placeholder={'Rival '+(i+1)} pokeList={pokeList}/></div>)}</div>
-   <div style={{marginTop:10}}><Field label="Sets del rival (opcional) — objeto y movimientos por línea"><textarea value={rivalSets} onChange={e=>setRivalSets(e.target.value)} placeholder={'Basculegion con Agua Mística, Protección, Acua Jet, Última Baza y Salpicar Agua\nGarchomp con Vidasfera, Terremoto, Garra Dragón, Avalancha y Protección'} style={{minHeight:84}}/></Field>
-    <p className="muted small" style={{marginTop:4}}>Pon el nombre arriba (para sprite y detección) y, si quieres, pega aquí el set completo: aparece bajo cada sprite y se envía a la IA.</p></div></div>
-  <TeamRow title={'Tu equipo · '+team.nombre} mons={misMons}/>
-  {hay&&<TeamRow title="Equipo rival" mons={rivMons}/>}
- </>);
+ const entradaRival=(
+  <div className="vs-row">
+   <div className="vs-side">
+    <h3 style={{marginTop:0}}>Tu equipo · {team.nombre}</h3>
+    <div className="poke-row">{misMons.map((m,i)=><PokeCard key={i} nombre={m.nombre} detalle={m.detalle}/>)}</div>
+   </div>
+   <div className="vs-mid">VS.</div>
+   <div className="vs-side">
+    <div className="spread"><h3 style={{marginTop:0}}>Equipo rival</h3>{rivals.length>0&&<select value={sel} onChange={e=>cargar(e.target.value)} style={{maxWidth:170}}><option value="">— Manual —</option>{rivals.map((r,i)=><option key={r.id} value={r.id}>{(r.apodo&&r.apodo.trim())||('Rival #'+(r.n||i+1))}</option>)}</select>}</div>
+    <div className="fields" style={{marginTop:8}}>{nombres.map((n,i)=><div className="half" key={i}><Autocomplete value={n} onChange={v=>setN(i,v)} onPick={v=>setN(i,displayName(v))} placeholder={'Rival '+(i+1)} pokeList={pokeList}/></div>)}</div>
+    {hay&&<div className="poke-row" style={{marginTop:8}}>{rivMons.map((m,i)=><PokeCard key={i} nombre={m.nombre} detalle={m.detalle}/>)}</div>}
+    <div style={{marginTop:8}}><Field label="Sets del rival (opcional) — objeto y movimientos por línea"><textarea value={rivalSets} onChange={e=>setRivalSets(e.target.value)} placeholder={'Basculegion con Agua Mística, Protección, Acua Jet…\nGarchomp con Vidasfera, Terremoto, Garra Dragón…'} style={{minHeight:64}}/></Field></div>
+   </div>
+  </div>
+ );
  return(<div>
-  <div className="card"><div><h2 style={{margin:0}}>Rotom-Calculadora</h2><p className="muted small"><strong>Lectura del rival</strong>: análisis automático gratis (qué ve, win-con, plan). · <strong>Profundizar con IA</strong>: Claude real con tu API key. · <strong>Counter ideal</strong>: equipo anti-rival. · <strong>Diseño asistido</strong>: mejoras a tu propio equipo.</p></div>
-   <div className="subtabs" style={{marginTop:12}}><button className={sub==='lectura'?'active':''} onClick={()=>setSub('lectura')}>Lectura del rival</button><button className={sub==='ia'?'active':''} onClick={()=>setSub('ia')}>Profundizar con IA<span className="soon">SOON!</span></button><button className={sub==='counter'?'active':''} onClick={()=>setSub('counter')}>Counter ideal</button><button className={sub==='diseño'?'active':''} onClick={()=>setSub('diseño')}>Diseño asistido</button></div></div>
-  {(sub==='lectura'||sub==='ia'||sub==='counter'||sub==='diseño')&&entradaRival}
+  <div className="card"><h2 style={{margin:0}}>Rotom-Calculadora</h2><p className="muted small" style={{marginBottom:0}}><strong>Lectura del rival</strong>: análisis automático gratis. · <strong>Profundizar con IA</strong>: Claude real con tu API key. · <strong>Counter ideal</strong>: equipo anti-rival. · <strong>Diseño asistido</strong>: mejoras a tu propio equipo.</p></div>
+  {entradaRival}
+  <div className="card" style={{padding:'8px 12px'}}><div className="subtabs"><button className={sub==='lectura'?'active':''} onClick={()=>setSub('lectura')}>Lectura del rival</button><button className={sub==='ia'?'active':''} onClick={()=>setSub('ia')}>Profundizar con IA<span className="soon">SOON!</span></button><button className={sub==='counter'?'active':''} onClick={()=>setSub('counter')}>Counter ideal</button><button className={sub==='diseño'?'active':''} onClick={()=>setSub('diseño')}>Diseño asistido</button></div></div>
   {(sub==='lectura'||sub==='ia'||sub==='counter')&&!hay&&<div className="empty">Introduce o carga un equipo rival.</div>}
   {sub==='lectura'&&lectura&&<>
    <div className="card"><div className="spread"><h3 style={{margin:0}}>Lectura: {lectura.mode}</h3><span>Peligro: <Stars n={lectura.peligro}/></span></div>
@@ -879,7 +948,8 @@ function MoveAutocomplete({value,onChange,onPick,placeholder}){const[open,setOpe
   <input value={value} placeholder={placeholder} onChange={e=>{onChange(e.target.value);setOpen(true)}} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>{setOpen(false);commit()},150)}/>
   {open&&sugg.length>0&&<div className="ac-list">{sugg.map(m=><div className="ac-item" key={m.es} onMouseDown={()=>{picked.current=true;onPick(m.es);setOpen(false)}}><span>{m.es}</span><span className="muted small">{tEnEs(m.t)} · {catLabel(m.c)} · PP{m.pp}</span></div>)}</div>}
  </div>)}
-function TypeGrid({data}){return(<div className="type-grid">{TYPES_EN.map(t=>{const d=data[t];return(<div key={t} className={'type-cell '+d.level}><span>{tEnEs(t)}</span><b>{d.count}</b></div>)})}</div>)}
+function TypeBadge({type}){return <span className="tbadge" style={{background:TYPE_COLORS[type]||'#888'}}>{typeLabel(type)}</span>;}
+function TypeGrid({data}){return(<div className="type-grid">{TYPES_EN.map(t=>{const d=data[t];return(<div key={t} className={'type-cell '+d.level}><TypeBadge type={t}/><b>{d.count}</b></div>)})}</div>)}
 
 /* ===================== MIS EQUIPOS ===================== */
 function ivClase(v){if(v>=28)return'iv-green';if(v===0)return'iv-red';return'iv-yellow'}
@@ -898,6 +968,8 @@ function SlotEditor({slot,index,onChange,pokeList,restrict}){
   if(!nm||(slot.base&&slot.base.stats&&!slot.base.error)){setApiBase(null);return}
   fetchPokemon(nm).then(d=>{if(on&&d&&!d.error)setApiBase(d)}).catch(()=>{});
   return()=>{on=false}},[slot.nombre]);
+ const[forms,setForms]=useState([]);
+ useEffect(()=>{let on=true;const key=(slot.slug||slot.nombre||'').trim();if(!key){setForms([]);return}fetchForms(key).then(f=>{if(on)setForms(f&&f.length>1?f:[])});return()=>{on=false}},[slot.slug,slot.nombre]);
  const base=(slot.base&&slot.base.stats&&!slot.base.error)?slot.base:(apiBase?{stats:apiBase.stats,types:apiBase.types,abilities:apiBase.abilities,sprite:apiBase.sprite,source:apiBase.source,note:apiBase.championsNote}:null);
  const hasBase=base&&base.stats&&!base.error;
  const fin=hasBase?finalStats(base.stats,slot.ivs,slot.naturaleza):null;const hl=fin?highLow(fin):null;
@@ -916,6 +988,7 @@ function SlotEditor({slot,index,onChange,pokeList,restrict}){
   {hasBase&&base.note&&<div className="notice warn small">Champions: {base.note}</div>}
   <div className="fields">
    <div className="half"><Field label="Pokémon"><Autocomplete value={slot.nombre} pokeList={pokeList} restrict={restrict} placeholder="Nombre" onChange={v=>set({nombre:v})} onPick={pick}/></Field></div>
+   {forms.length>1&&<div className="half"><Field label="Forma alternativa"><select value={forms.includes(slot.slug)?slot.slug:(forms[0]||'')} onChange={e=>pick(e.target.value)}>{forms.map(f=><option key={f} value={f}>{displayName(f)}</option>)}</select></Field><div className="small muted" style={{marginTop:4}}>Regional/Mega/forma — cambia tipos, stats y dinámica.</div></div>}
    <div className="half"><Field label="Habilidad">
     {hasBase&&base.abilities&&base.abilities.length>0
      ?<select value={slot.habilidad} onChange={e=>set({habilidad:e.target.value})}>
@@ -942,7 +1015,7 @@ function SlotEditor({slot,index,onChange,pokeList,restrict}){
   <div className="spread" style={{marginTop:12}}><label style={{margin:0}}>IVs (0–{IV_MAX_POR_STAT} por stat)</label><span className={'small iv-total '+(over?'over':'')}>Total: {total} / {IV_MAX_TOTAL} {over&&'— ¡excede el máximo!'}</span></div>
   <div className="iv-grid">{STATS.map(s=><div className={'iv-cell '+ivClase(slot.ivs[s.key]||0)} key={s.key}><label>{s.label}</label><input type="number" min={0} max={IV_MAX_POR_STAT} value={slot.ivs[s.key]} onChange={e=>setIv(s.key,e.target.value)}/></div>)}</div>
   {hasBase&&<>
-   <div className="base-row">Base: {STATS.map(s=>s.label+(base.stats[s.key])).join(' ')} · Tipos: {(base.types||[]).map(tEnEs).join(' / ')}</div>
+   <div className="base-row" style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>Base: {STATS.map(s=>s.label+(base.stats[s.key])).join(' ')} · {(base.types||[]).map(ty=><TypeBadge key={ty} type={ty}/>)}</div>
    <div className="final-row">{STATS.map(s=><div key={s.key} className={'final-cell '+(hl.hi===s.key?'hi':hl.lo===s.key?'lo':'')}><div className="l">{s.label}</div><div className="v">{fin[s.key]}</div></div>)}</div>
    <div className="spread"><span className="muted small" style={{marginTop:4}}>Stats finales a Nv50 (base + IV + naturaleza)</span><a className="wd-link" href={wikidexUrl(slot.nombre)} target="_blank" rel="noopener">WikiDex ↗</a></div>
   </>}
@@ -957,6 +1030,7 @@ function MisEquipos({teams,setTeams,activeId,setActiveId,pokeList}){
  const limpiarSlots=()=>{if(!confirm('¿Vaciar los 6 slots de este equipo?'))return;updateTeam({...team,slots:Array.from({length:6},slotVacio)})};
  const[openSlot,setOpenSlot]=useState(null);
  const[subTab,setSubTab]=useState('reglas');
+ const[panelTab,setPanelTab]=useState('vent');
  const[hot,setHot]=useState([]);
  useEffect(()=>{setOpenSlot(null)},[editId]);
  if(!team)return <div className="empty">No hay equipos.</div>;
@@ -964,29 +1038,42 @@ function MisEquipos({teams,setTeams,activeId,setActiveId,pokeList}){
  const combos=teamCombos(team);const cobertura=teamCoverage(team);const debilidades=teamWeaknesses(team);
  const esHot=nm=>nm&&hot.includes(nm);
  const hoverProps=mons=>({onMouseEnter:()=>setHot(mons||[]),onMouseLeave:()=>setHot([])});
- const TABS=[['reglas','Reglas'],['sinergias','Sinergias'],['vent','Ventajas y desventajas'],['teams','Teams']];
+ const TABS=[['reglas','Reglas'],['sinergias','Sinergias'],['teams','Teams']];
  return(<div>
   <div className="card"><div className="spread"><h2 style={{margin:0}}>{t('nav_equipos')}</h2><button className="primary" onClick={crearEquipo}>{t('newTeam')}</button></div>
    <div className="row" style={{marginTop:12}}>{teams.map(t=><button key={t.id} className={t.id===editId?'primary':''} onClick={()=>setEditId(t.id)}>{t.nombre}{t.id===activeId?' ★':''}</button>)}</div></div>
   <div className="card"><div className="spread"><Field label="Nombre del equipo"><input value={team.nombre} onChange={e=>updateTeam({...team,nombre:e.target.value})} style={{maxWidth:320}}/></Field>
    <div className="row">{team.id===activeId?<span className="badge ok">★ Equipo activo</span>:<button onClick={()=>setActiveId(team.id)}>Marcar como activo</button>}<button className="ghost" onClick={limpiarSlots}>Vaciar slots</button><button className="danger" onClick={()=>eliminarEquipo(team.id)}>Eliminar</button></div></div>
    <p className="muted small" style={{marginTop:8}}>{llenos}/6 Pokémon definidos · Escribe 2+ letras en el nombre para autocompletar desde PokeAPI</p></div>
-  <div className="card"><h3>Estructura del equipo ({llenos}/6)</h3>
-   <div className="ts-grid">{team.slots.map((s,i)=>{const lleno=slotLleno(s);const{rol,icono}=detectarRol(s);return(
-    <div key={i} className={'ts-card'+(openSlot===i?' sel':'')+(esHot(s.nombre)?' hot':'')} onClick={()=>setOpenSlot(openSlot===i?null:i)}>
-     {lleno?<Sprite name={s.nombre} size={42}/>:<div className="sprite" style={{display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,color:'var(--muted)'}}>＋</div>}
-     <div style={{minWidth:0}}><div style={{fontWeight:600,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{lleno?s.nombre:'Slot '+(i+1)}</div><div className="small muted">{lleno?(icono+' '+rol):'Vacío'}</div></div>
-    </div>)})}</div>
-   {openSlot!=null&&<div style={{marginTop:12}}><SlotEditor key={openSlot} slot={team.slots[openSlot]} index={openSlot} pokeList={pokeList} onChange={slot=>updateSlot(openSlot,slot)}/></div>}
-  </div>
-  <div className="card">
-   <div className="row" style={{marginBottom:12}}>{TABS.map(([k,l])=><button key={k} className={subTab===k?'primary':''} onClick={()=>setSubTab(k)}>{l}</button>)}</div>
-   <div className="tab-scroll">
-   {subTab==='reglas'&&(reglas.length>0?reglas.map((r,i)=><div key={i} {...hoverProps(r.mons)} className={'notice rule-item '+(r.icono==='✅'?'ok':r.icono==='🚫'||r.icono==='⚠️'?'warn':'bad')}>{r.icono} {r.texto}</div>):<p className="muted small">Sin reglas críticas por ahora.</p>)}
-   {subTab==='sinergias'&&(sinergias?(sinergias.length===0?<p className="muted small">Sin sinergias destacables.</p>:sinergias.map((s,i)=><div key={i} {...hoverProps(s.mons)} className={'notice rule-item '+s.estado}>{s.texto}</div>)):<p className="muted small">Completa los 6 slots para ver las sinergias internas.</p>)}
-   {subTab==='vent'&&(llenos>0?<><h4 style={{margin:'4px 0 8px'}}>Cobertura ofensiva (a cuántos tipos pegas superefectivo)</h4><TypeGrid data={cobertura}/><h4 style={{margin:'16px 0 8px'}}>Debilidades del equipo (cuántos Pokémon son débiles)</h4><TypeGrid data={debilidades}/></>:<p className="muted small">Añade Pokémon para ver cobertura y debilidades.</p>)}
-   {subTab==='teams'&&(combos.length>0?combos.map((c,i)=><div key={i} {...hoverProps(c.mons)} className="combo-card"><div><b>{c.mons.join(' · ')}</b><div className="small muted">Apertura: {c.lead.join(' + ')}</div></div><span className="arch-badge">{c.modo}</span></div>):<p className="muted small">Necesitas 4+ Pokémon para sugerir teams.</p>)}
+  <div className="side-layout">
+   <div>
+    <div className="card"><h3>Estructura del equipo ({llenos}/6)</h3>
+     <div className="ts-grid">{team.slots.map((s,i)=>{const lleno=slotLleno(s);const{rol,icono}=detectarRol(s);return(
+      <div key={i} className={'ts-card'+(openSlot===i?' sel':'')+(esHot(s.nombre)?' hot':'')} onClick={()=>setOpenSlot(openSlot===i?null:i)}>
+       {lleno?<Sprite name={s.nombre} size={42}/>:<div className="sprite" style={{display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,color:'var(--muted)'}}>＋</div>}
+       <div style={{minWidth:0}}><div style={{fontWeight:600,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{lleno?s.nombre:'Slot '+(i+1)}</div><div className="small muted">{lleno?(icono+' '+rol):'Vacío'}</div></div>
+      </div>)})}</div>
+     {openSlot!=null&&<div style={{marginTop:12}}><SlotEditor key={openSlot} slot={team.slots[openSlot]} index={openSlot} pokeList={pokeList} onChange={slot=>updateSlot(openSlot,slot)}/></div>}
+    </div>
+    <div className="card">
+     <div className="row" style={{marginBottom:12}}>{TABS.map(([k,l])=><button key={k} className={subTab===k?'primary':''} onClick={()=>setSubTab(k)}>{l}</button>)}</div>
+     <div className="tab-scroll">
+     {subTab==='reglas'&&(reglas.length>0?reglas.map((r,i)=><div key={i} {...hoverProps(r.mons)} className={'notice rule-item '+(r.icono==='✅'?'ok':r.icono==='🚫'||r.icono==='⚠️'?'warn':'bad')}>{r.icono} {r.texto}</div>):<p className="muted small">Sin reglas críticas por ahora.</p>)}
+     {subTab==='sinergias'&&(sinergias?(sinergias.length===0?<p className="muted small">Sin sinergias destacables.</p>:sinergias.map((s,i)=><div key={i} {...hoverProps(s.mons)} className={'notice rule-item '+s.estado}>{s.texto}</div>)):<p className="muted small">Completa los 6 slots para ver las sinergias internas.</p>)}
+     {subTab==='teams'&&(combos.length>0?combos.map((c,i)=><div key={i} {...hoverProps(c.mons)} className="combo-card"><div><b>{c.mons.join(' · ')}</b><div className="small muted">Apertura: {c.lead.join(' + ')}</div></div><span className="arch-badge">{c.modo}</span></div>):<p className="muted small">Necesitas 4+ Pokémon para sugerir teams.</p>)}
+     </div>
+    </div>
    </div>
+   <aside className="side-panel"><div className="card">
+    <div className="row" style={{marginBottom:10}}><button className={panelTab==='vent'?'primary small':'small'} onClick={()=>setPanelTab('vent')}>Ventajas/desventajas</button><button className={panelTab==='debil'?'primary small':'small'} onClick={()=>setPanelTab('debil')}>Debilidades</button></div>
+    {panelTab==='vent'&&(llenos>0?<><h4 style={{margin:'4px 0 8px'}}>Cobertura ofensiva</h4><p className="muted small" style={{marginTop:0}}>A cuántos tipos pegas superefectivo</p><TypeGrid data={cobertura}/><h4 style={{margin:'16px 0 8px'}}>Debilidades del equipo</h4><p className="muted small" style={{marginTop:0}}>Cuántos Pokémon son débiles a cada tipo</p><TypeGrid data={debilidades}/></>:<p className="muted small">Añade Pokémon para ver cobertura y debilidades.</p>)}
+    {panelTab==='debil'&&(llenos>0?(()=>{const d=debilidadesMeta(team);return(<>
+      <h4 style={{margin:'4px 0 6px'}}>Arquetipos a los que eres débil</h4>{d.arqs.map((a,i)=><div className="notice warn small" key={i}>⚠️ {a}</div>)}
+      <h4 style={{margin:'14px 0 6px'}}>Pueden barrerte solos (meta)</h4>{d.threats.length?d.threats.map((th,i)=><div className="notice bad small" key={i}><strong>{th.nombre}</strong> <span className="muted">({th.tier})</span> — pega superefectivo a {th.hit} de los tuyos.{th.manejo?<div style={{marginTop:2}}>{th.manejo}</div>:null}</div>):<p className="muted small">Ninguno del meta te barre solo. 👍</p>}
+      <h4 style={{margin:'14px 0 6px'}}>Objetos a considerar</h4>{d.items.length?d.items.map((it,i)=><div className="notice small" key={i}>🫐 {it}</div>):<p className="muted small">Sin debilidades ×3 marcadas — sin objeto defensivo urgente.</p>}
+      <h4 style={{margin:'14px 0 6px'}}>Amenazas del meta actual</h4><div style={{display:'flex',flexWrap:'wrap',gap:4}}>{d.metaTop.map((m,i)=><span className="pill" key={i} title={m.manejo}>{m.nombre} · {m.tier}</span>)}</div>
+     </>);})():<p className="muted small">Añade Pokémon para analizar tus debilidades frente al meta.</p>)}
+   </div></aside>
   </div>
  </div>)}
 
@@ -1057,21 +1144,25 @@ function Rivales({rivals,setRivals,onAnalizar,pokeList}){
   {rivals.length>0&&<div className="card"><h3>Conocimiento aprendido (de batallas reales)</h3><p className="muted small">La app aprende de cada rival que guardas: qué arquetipos enfrentas y qué Pokémon dominan tu meta local.</p>
    {kn.byArch.length>0&&<div style={{marginBottom:10}}>{kn.byArch.map((a,i)=><div className="knowledge-row" key={i}><span className="arch-badge">{a.tipo}</span><span className="muted">{a.v}V–{a.d}D · {a.total} combate(s)</span></div>)}</div>}
    {kn.topPokes.length>0&&<div><strong className="small">Pokémon rivales más vistos:</strong><div style={{marginTop:6}}>{kn.topPokes.map((p,i)=><span className="pill" key={i}>{p.n} ×{p.c}</span>)}</div></div>}</div>}
-  <div className="card"><div className="spread"><h2 style={{margin:0}}>{t('savedRivals')}</h2><button className="primary" onClick={crear}>{t('newRival')}</button></div>
-   {rivals.length>0&&<div className="row" style={{marginTop:12,flexWrap:'wrap',alignItems:'center'}}>
-    <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por apodo o Pokémon…" style={{maxWidth:280}}/>
-    <select value={orden} onChange={e=>setOrden(e.target.value)}><option value="">Orden: por defecto</option><option value="fecha">Más recientes primero</option><option value="resultado">Por resultado</option></select>
-    <span className="muted small">{visible.length} de {rivals.length}</span>
-   </div>}</div>
-  {rivals.length===0&&<div className="empty">Aún no has guardado rivales. Crea uno para empezar a registrar combates.</div>}
-  {rivals.length>0&&<div style={{display:'grid',gridTemplateColumns:'minmax(170px,210px) 1fr',gap:16,alignItems:'start'}}>
-   <div className="card" style={{position:'sticky',top:10}}><h3 style={{marginTop:0}}>Categorías</h3><p className="muted small" style={{marginTop:0}}>Filtra por la dinámica del equipo rival.</p>
-    <div style={{display:'flex',flexDirection:'column',gap:6}}>
-     <button className={'cat-btn'+(filtro===''?' on':'')} onClick={()=>setFiltro('')}>Todos · {rivals.length}</button>
-     {catList.map(([label,n])=><button key={label} className={'cat-btn'+(filtro===label?' on':'')} onClick={()=>setFiltro(filtro===label?'':label)}>{label} · {n}</button>)}
-    </div></div>
-   <div>{visible.length===0?<div className="empty">Ningún rival coincide con el filtro/búsqueda.</div>:visible.map(r=><RivalEditor key={r.id} rival={r} onChange={update} onDelete={remove} onAnalizar={onAnalizar} pokeList={pokeList} allRivals={rivals} expanded={openRival===r.id} onToggle={()=>setOpenRival(openRival===r.id?null:r.id)}/>)}</div>
-  </div>}
+  <div className="side-layout">
+   <div>
+    {(()=>{const sel=rivals.find(r=>r.id===openRival);return sel
+      ?<RivalEditor key={sel.id} rival={sel} onChange={update} onDelete={id=>{remove(id);setOpenRival(null)}} onAnalizar={onAnalizar} pokeList={pokeList} allRivals={rivals} expanded={true} onToggle={()=>setOpenRival(null)}/>
+      :<div className="empty">{rivals.length===0?'Aún no has guardado rivales. Crea uno con el botón del panel de la derecha.':'Selecciona un rival del panel de la derecha para verlo y editarlo, o crea uno nuevo.'}</div>;})()}
+   </div>
+   <aside className="side-panel"><div className="card">
+    <div className="spread" style={{marginBottom:8}}><h3 style={{margin:0}}>{t('savedRivals')}</h3><button className="primary small" onClick={crear}>{t('newRival')}</button></div>
+    <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por apodo o Pokémon…" style={{width:'100%'}}/>
+    <div className="row" style={{margin:'8px 0',alignItems:'center'}}><select value={orden} onChange={e=>setOrden(e.target.value)} style={{flex:1}}><option value="">Orden: por defecto</option><option value="fecha">Más recientes</option><option value="resultado">Por resultado</option></select><span className="muted small">{visible.length}/{rivals.length}</span></div>
+    {catList.length>0&&<div style={{display:'flex',flexWrap:'wrap',gap:4,marginBottom:8}}><button className={'cat-btn'+(filtro===''?' on':'')} onClick={()=>setFiltro('')}>Todos · {rivals.length}</button>{catList.map(([label,n])=><button key={label} className={'cat-btn'+(filtro===label?' on':'')} onClick={()=>setFiltro(filtro===label?'':label)}>{label} · {n}</button>)}</div>}
+    <div className="rival-list">{visible.length===0?<p className="muted small">Ningún rival coincide.</p>:visible.map(r=>{const res=RESULTADOS.find(x=>x.v===r.resultado)||RESULTADOS[0];const mons=(r.pokemon||[]).filter(Boolean).slice(0,4);return(
+      <button key={r.id} className={'rival-row'+(openRival===r.id?' on':'')} onClick={()=>setOpenRival(r.id)}>
+       <span style={{flex:'0 0 auto'}}>{res.icon}</span>
+       <span className="rr-name">{(r.apodo&&r.apodo.trim())||('Rival #'+r.n)}</span>
+       <span className="rr-sprites">{mons.map((n,i)=><Sprite key={i} name={n} size={20}/>)}</span>
+      </button>)})}</div>
+   </div></aside>
+  </div>
  </div>)}
 
 /* ===================== SINERGIAS POR TIPO (Módulo 5) ===================== */
@@ -1174,7 +1265,7 @@ function MatchupAvanzado({team,nombresRival}){
 
 /* ===================== ANÁLISIS ===================== */
 function Analisis({team,teams,rivals,setRivals,preload,clearPreload,pokeList,activeReg,setActiveReg}){
- const[nombres,setNombres]=useState(['','','','','','']);const[selRival,setSelRival]=useState('');const[sub,setSub]=useState('resumen');
+ const[nombres,setNombres]=useState(['','','','','','']);const[selRival,setSelRival]=useState('');const[sub,setSub]=useState('resumen');const[covView,setCovView]=useState('cobertura');
  const[teamSel,setTeamSel]=useState(()=>team&&team.id);const T=((teams||[]).find(x=>x.id===teamSel))||team;
  useEffect(()=>{if(preload){setNombres([...preload.pokemon,'','','','','',''].slice(0,6));setSelRival(preload.id);clearPreload&&clearPreload()}},[preload]);
  const setNombre=(i,v)=>{const n=[...nombres];n[i]=v;setNombres(n);setSelRival('')};
@@ -1200,9 +1291,8 @@ function Analisis({team,teams,rivals,setRivals,preload,clearPreload,pokeList,act
   {sub==='calc'&&<><QuickCalc team={T} nombresRival={nombres}/><MatchupAvanzado team={T} nombresRival={nombres}/></>}
 
   {sub==='resumen'&&<>
-  {/* Cobertura ofensiva y debilidades (Módulo 2) */}
-  <div className="card"><h3>Cobertura ofensiva de tu equipo</h3><p className="muted small">Nº de tus Pokémon que golpean superefectivo cada tipo (verde 2+ · amarillo 1 · rojo 0)</p><TypeGrid data={cobertura}/></div>
-  <div className="card"><h3>Debilidades de tu equipo</h3><p className="muted small">Nº de tus Pokémon débiles a cada tipo ofensivo (rojo 3+ · amarillo 2 · verde 0-1)</p><TypeGrid data={debilidades}/></div>
+  <div className="side-layout">
+   <div>
 
   {!hayRival&&<div className="empty">Introduce los Pokémon del rival (o carga uno guardado) para el análisis de matchup.</div>}
   {hayRival&&<>
@@ -1211,8 +1301,15 @@ function Analisis({team,teams,rivals,setRivals,preload,clearPreload,pokeList,act
      <div style={{minWidth:110}}><div className="small muted">Nivel de peligro</div><Stars n={peligro}/></div>
      <div style={{minWidth:110}}><div className="small muted">Prob. de victoria</div><div><strong style={{fontSize:'1.2rem'}}>{win!=null?win+'%':'—'}</strong></div></div>
      <div style={{minWidth:130}}><div className="small muted">Arquetipo rival</div><div><strong>{arch?arch.tipo:'—'}</strong></div></div>
-     <div style={{minWidth:160,flex:1}}><div className="small muted">Apertura recomendada</div><div><strong>{apertura.nombre}</strong> <span className="small muted">{apertura.pokes}</span></div></div>
-    </div></div>
+    </div>
+    {(()=>{const ord=llevar.map(x=>x.nombre);const seq=[...ord,...llenos.map(s=>s.nombre).filter(n=>!ord.includes(n))];const lead=seq.slice(0,2),back=seq.slice(2,4);return(
+     <div style={{marginTop:12,display:'flex',flexWrap:'wrap',gap:24,alignItems:'center',borderTop:'1px solid var(--border)',paddingTop:12}}>
+      <div><div className="small muted" style={{marginBottom:3}}>Abre con</div><div style={{display:'flex',gap:4}}>{lead.length?lead.map((n,i)=><Sprite key={i} name={n} size={44}/>):<span className="muted small">—</span>}</div></div>
+      <div style={{fontWeight:800,color:'var(--muted)',fontSize:'1.2rem'}}>+</div>
+      <div><div className="small muted" style={{marginBottom:3}}>De fondo</div><div style={{display:'flex',gap:4}}>{back.length?back.map((n,i)=><Sprite key={i} name={n} size={44}/>):<span className="muted small">—</span>}</div></div>
+      <div style={{flex:1,minWidth:200}}><div className="small muted">Dinámica ideal</div><div className="small">{dinamicaIdeal(activas,T)}</div></div>
+     </div>);})()}
+   </div>
    <div className="card"><div className="spread"><h3 style={{margin:0}}>Dinámicas del rival</h3><span>Nivel de peligro: <Stars n={peligro}/></span></div>
     {lista.length===0?<p className="muted small" style={{marginTop:8}}>No se detectaron dinámicas conocidas en este equipo.</p>:<div className="row" style={{marginTop:10}}>{lista.map(d=><span className="pill" key={d.key} title={d.match}>{d.label}{d.nota?' *':''}</span>)}</div>}
     {lista.some(d=>d.nota)&&<div className="muted small" style={{marginTop:8}}>{lista.filter(d=>d.nota).map(d=><div key={d.key}>* {d.label}: {d.nota}</div>)}</div>}</div>
@@ -1241,6 +1338,13 @@ function Analisis({team,teams,rivals,setRivals,preload,clearPreload,pokeList,act
     <div className="card"><h3>Target turno 1</h3>{targets.length===0?<p className="muted small">Sin objetivos prioritarios.</p>:targets.map((t,i)=><div className="notice warn" key={i}><strong>{i+1}. {t.nombre}</strong><div className="small">{t.motivo}</div></div>)}</div></div>
    {reglas.length>0&&<div className="card"><h3>Reglas críticas del combate</h3>{reglas.map((r,i)=><div key={i} className={'notice '+(r.icono==='⚠️'||r.icono==='👁️'?'warn':'bad')}>{r.icono} {r.texto}</div>)}</div>}
   </>}
+   </div>
+   <aside className="side-panel"><div className="card">
+    <div className="spread"><h3 style={{marginTop:0}}>{covView==='cobertura'?'Cobertura ofensiva':'Debilidades del equipo'}</h3><button className="small" onClick={()=>setCovView(covView==='cobertura'?'debilidades':'cobertura')}>{covView==='cobertura'?'Ver debilidades ▸':'◂ Ver cobertura'}</button></div>
+    <p className="muted small" style={{marginTop:0}}>{covView==='cobertura'?'Nº de tus Pokémon que golpean superefectivo cada tipo (verde 2+ · amarillo 1 · rojo 0)':'Nº de tus Pokémon débiles a cada tipo ofensivo (rojo 3+ · amarillo 2 · verde 0-1)'}</p>
+    <TypeGrid data={covView==='cobertura'?cobertura:debilidades}/>
+   </div></aside>
+  </div>
   </>}
  </div>)}
 
